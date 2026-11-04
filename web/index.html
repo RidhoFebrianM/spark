@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="SPARK - Sistem Pemesanan Area Rapat Kepri, PLN Indonesia Power UBP Kepri">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="theme-color" content="#1479B8">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="SPARK">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>SPARK</title>
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+  <!--
+    You can customize the "flutter_bootstrap.js" script.
+    This is useful to provide a custom configuration to the Flutter loader
+    or to give the user feedback during the initialization process.
+
+    For more details:
+    * https://docs.flutter.dev/platform-integration/web/initialization
+  -->
+  <script>
+    // "Download aplikasi" (PWA install). Chrome fires beforeinstallprompt once, possibly before
+    // Flutter has loaded, so it is kept here and the login button calls sparkInstall().
+    let sparkPrompt = null;
+    addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); sparkPrompt = e; });
+    addEventListener('appinstalled', () => { sparkPrompt = null; });
+    // navigator.standalone: how iPhone reports the app was opened from the home screen.
+    window.sparkIsStandalone = () =>
+      matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+    // Resolves 'accepted' | 'dismissed', or 'ios' / 'manual' when the browser has no install dialog.
+    window.sparkInstall = async () => {
+      if (!sparkPrompt) return /iphone|ipad|ipod/i.test(navigator.userAgent) ? 'ios' : 'manual';
+      const p = sparkPrompt;
+      sparkPrompt = null;
+      await p.prompt();
+      return (await p.userChoice).outcome;
+    };
+
+    // Phone notifications (Web Push). sw.js shows them; the subscription is saved to Supabase by the app.
+    // The VAPID public key is public by design; its private half is a Supabase secret.
+    const SPARK_VAPID_PUBLIC_KEY = 'BJXqLT6S-CnOTfgv9QU5P4Yu_WIfTsC7yJIap7dAYRInEJpXq29qvGbCuwwR46LT7CNP08JuQHgJdNw0rVeYdA4';
+    if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+    const sparkKeyBytes = (s) =>
+      Uint8Array.from(atob((s + '='.repeat((4 - s.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')),
+        (c) => c.charCodeAt(0));
+    // 'default' | 'granted' | 'denied' | 'unsupported' | 'ios-install' (iPhone needs the installed app).
+    window.sparkPushStatus = () => {
+      if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+        return /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.sparkIsStandalone() ? 'ios-install' : 'unsupported';
+      }
+      return Notification.permission;
+    };
+    const sparkSubJson = (s) => (s ? JSON.stringify(s.toJSON()) : '');
+    // This device's current subscription as JSON, or '' when there is none.
+    window.sparkPushSubscription = async () => {
+      if (window.sparkPushStatus() !== 'granted') return '';
+      const reg = await navigator.serviceWorker.register('sw.js');
+      return sparkSubJson(await reg.pushManager.getSubscription());
+    };
+    // Asks permission (must run from a tap) and subscribes. Returns the subscription JSON, or a status string.
+    window.sparkEnablePush = async () => {
+      const status = window.sparkPushStatus();
+      if (status === 'unsupported' || status === 'ios-install') return status;
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') return permission;
+      const reg = await navigator.serviceWorker.register('sw.js');
+      await navigator.serviceWorker.ready;
+      const sub = (await reg.pushManager.getSubscription()) ||
+        (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: sparkKeyBytes(SPARK_VAPID_PUBLIC_KEY) }));
+      return sparkSubJson(sub);
+    };
+
+    // Saves generated data as a file: CSV text (the BOM makes Excel read UTF-8 names), or bytes (PDF, PNG).
+    window.sparkDownload = (name, data, type) => {
+      const a = document.createElement('a');
+      const blob = typeof data === 'string'
+        ? new Blob(['\ufeff' + data], { type: 'text/csv;charset=utf-8' })
+        : new Blob([data], { type });
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    };
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

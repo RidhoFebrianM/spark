@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Absensi Rapat — SPARK</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <style>
+    :root { --navy:#0D4A73; --blue:#1479B8; --bg:#F3F6FA; --border:#E1E7EF; --ink:#12171C; --muted:#5F6B7A;
+            --red:#D42425; --green:#1E8E3E; --warn:#B26A00; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+    header { background:linear-gradient(135deg,var(--navy),var(--blue)); color:#fff; padding:20px 16px 56px; }
+    header .brand { font-weight:700; letter-spacing:.04em; font-size:13px; opacity:.9; }
+    header h1 { margin:6px 0 0; font-size:22px; }
+    main { max-width:480px; margin:-40px auto 24px; padding:0 16px; }
+    .card { background:#fff; border:1px solid var(--border); border-radius:16px; padding:18px; box-shadow:0 6px 20px rgba(13,74,115,.08); }
+    .meeting h2 { margin:0 0 6px; font-size:19px; }
+    .meeting p { margin:2px 0; color:var(--muted); font-size:14px; }
+    form { margin-top:16px; display:grid; gap:14px; }
+    label { font-weight:600; font-size:14px; display:grid; gap:6px; }
+    input { font:inherit; padding:12px 14px; border:1px solid var(--border); border-radius:12px; background:var(--bg); }
+    input:focus { outline:2px solid var(--blue); outline-offset:1px; background:#fff; }
+    button { font:inherit; font-weight:700; padding:14px; border:0; border-radius:12px; background:var(--blue); color:#fff; cursor:pointer; }
+    button:disabled { opacity:.6; cursor:default; }
+    .msg { margin-top:14px; padding:12px 14px; border-radius:12px; font-size:14px; }
+    .msg.error { background:#fdecec; color:var(--red); }
+    .state { text-align:center; padding:8px 0; }
+    .state .icon { font-size:44px; line-height:1; }
+    .state h2 { margin:10px 0 4px; font-size:19px; }
+    .state p { margin:0; color:var(--muted); }
+    .ok { color:var(--green); } .wait { color:var(--warn); }
+    footer { text-align:center; color:var(--muted); font-size:12px; margin:8px 0 24px; }
+    [hidden] { display:none !important; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">SPARK · PLN INDONESIA POWER UBP KEPRI</div>
+    <h1>Absensi Rapat</h1>
+  </header>
+  <main>
+    <div class="card">
+      <div id="loading" class="state"><p>Memuat data rapat…</p></div>
+
+      <div id="meeting" class="meeting" hidden>
+        <h2 id="m-title"></h2>
+        <p id="m-room"></p>
+        <p id="m-time"></p>
+      </div>
+
+      <form id="form" hidden novalidate>
+        <label>Nama lengkap
+          <input id="name" name="name" autocomplete="name" maxlength="100" required>
+        </label>
+        <label>Jabatan
+          <input id="position" name="position" autocomplete="organization-title" maxlength="100" required>
+        </label>
+        <label>Perusahaan / instansi
+          <input id="company" name="company" autocomplete="organization" maxlength="100" required>
+        </label>
+        <button id="submit" type="submit">Kirim kehadiran</button>
+      </form>
+      <div id="error" class="msg error" role="alert" hidden></div>
+
+      <div id="done" class="state" hidden>
+        <div class="icon ok">✓</div>
+        <h2>Kehadiran tercatat</h2>
+        <p id="done-text"></p>
+      </div>
+
+      <div id="closed" class="state" hidden>
+        <div class="icon wait">⏱</div>
+        <h2 id="closed-title"></h2>
+        <p id="closed-text"></p>
+      </div>
+    </div>
+  </main>
+  <footer>Data hanya dapat dilihat oleh penyelenggara rapat dan admin.</footer>
+
+  <script>
+    // Public attendance page opened from a meeting's QR code: no account, no Flutter bundle (loads fast on phones).
+    // Only the publishable keys are here; they are public by design and every rule is enforced in the database.
+    const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
+    const API = LOCAL ? 'http://127.0.0.1:55321' : 'https://kaobfynniopkjirhwbaa.supabase.co';
+    const KEY = LOCAL ? 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH' : 'sb_publishable_QiRTCBsmrukzIRMZ5NRbcg_jggqjl0a';
+    const token = new URLSearchParams(location.search).get('t') || '';
+    const $ = (id) => document.getElementById(id);
+    const show = (id, on = true) => { $(id).hidden = !on; };
+
+    // One attendance per phone per meeting: a random id kept in this browser; the database refuses a second
+    // submission with the same id. Storage can be blocked (private mode), so every access is guarded.
+    const store = {
+      get(k) { try { return localStorage.getItem(k); } catch (_) { return null; } },
+      set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} },
+    };
+    const deviceId = store.get('spark-device') || (() => {
+      const id = crypto.randomUUID ? crypto.randomUUID()
+        : Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+      store.set('spark-device', id);
+      return id;
+    })();
+    const doneKey = `spark-hadir-${token}`;
+
+    function done(name) {
+      show('loading', false); show('form', false); show('error', false);
+      $('done-text').textContent = name ? `Tercatat atas nama ${name}. HP ini tidak bisa dipakai untuk absen lagi di rapat ini.`
+        : 'HP ini sudah dipakai untuk absen di rapat ini.';
+      show('done');
+    }
+
+    const rpc = async (fn, body) => {
+      const res = await fetch(`${API}/rest/v1/rpc/${fn}`, {
+        method: 'POST',
+        headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        // Server messages look like "CODE: pesan"; anything else gets a generic text.
+        const m = /^([A-Z_]+): (.+)$/s.exec((data && data.message) || '');
+        throw Object.assign(new Error(m ? m[2] : 'Terjadi kesalahan. Silakan coba lagi.'), { code: m && m[1] });
+      }
+      return data;
+    };
+
+    const wib = (iso, withDate) => new Intl.DateTimeFormat('id-ID', {
+      timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit',
+      ...(withDate ? { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } : {}),
+    }).format(new Date(iso)).replace(/\./g, ':');
+
+    function closed(title, text) {
+      show('loading', false); show('form', false); show('error', false);
+      $('closed-title').textContent = title; $('closed-text').textContent = text; show('closed');
+    }
+
+    async function load() {
+      if (!token) return closed('Kode QR tidak valid', 'Pindai ulang kode QR dari penyelenggara rapat.');
+      let info;
+      try {
+        info = (await rpc('attendance_info', { p_token: token }))[0];
+      } catch (e) {
+        return closed('Tidak dapat memuat', 'Periksa koneksi internet lalu muat ulang halaman ini.');
+      }
+      if (!info || info.state === 'unavailable') {
+        return closed('Kode QR tidak valid', 'Rapat tidak ditemukan atau belum disetujui.');
+      }
+      $('m-title').textContent = info.title;
+      $('m-room').textContent = info.room_name;
+      $('m-time').textContent = `${wib(info.start_at, true)} – ${wib(info.end_at)} WIB`;
+      show('loading', false); show('meeting');
+      const already = store.get(doneKey);
+      if (already !== null) return done(already);
+      if (info.state === 'not_yet') return closed('Absensi belum dibuka', `Absensi dibuka pukul ${wib(info.opens_at)} WIB.`);
+      if (info.state === 'closed') return closed('Absensi sudah ditutup', `Absensi ditutup pukul ${wib(info.closes_at)} WIB.`);
+      show('form');
+      $('name').focus();
+    }
+
+    $('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = $('name').value.trim(), position = $('position').value.trim(), company = $('company').value.trim();
+      show('error', false);
+      if (!name || !position || !company) {
+        $('error').textContent = 'Nama, jabatan, dan perusahaan wajib diisi.'; return show('error');
+      }
+      $('submit').disabled = true; $('submit').textContent = 'Mengirim…';
+      try {
+        await rpc('submit_attendance',
+          { p_token: token, p_device: deviceId, p_name: name, p_position: position, p_company: company });
+        store.set(doneKey, name);
+        done(name);
+      } catch (err) {
+        if (err.code === 'DEVICE_USED') { store.set(doneKey, ''); return done(''); }
+        $('error').textContent = err.message; show('error');
+      } finally {
+        $('submit').disabled = false; $('submit').textContent = 'Kirim kehadiran';
+      }
+    });
+
+    load();
+  </script>
+</body>
+</html>
