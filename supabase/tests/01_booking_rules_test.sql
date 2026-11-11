@@ -520,7 +520,7 @@ do $$ begin
   perform test.pass('T21 usage report access');
 end $$;
 
--- T22 QR attendance: public form only for approved meetings, 15 minutes either side of the start
+-- T22 QR attendance: public form only for approved meetings, from 15 minutes before the start until 24 hours after
 do $$
 declare
   v uuid;
@@ -579,7 +579,7 @@ begin
   execute 'set role anon';
   perform test.expect_error(format($q$select public.submit_attendance(%L, 'device-late-000004', 'Telat', 'a', 'b')$q$, t), '^NOT_YET');
   perform test.as_postgres();
-  update public.bookings set start_at = now() - interval '16 minutes', setup_start_at = now() - interval '16 minutes' where id = v;
+  update public.bookings set start_at = now() - interval '25 hours', setup_start_at = now() - interval '25 hours' where id = v;
   execute 'set role anon';
   perform test.expect_error(format($q$select public.submit_attendance(%L, 'device-late-000004', 'Telat', 'a', 'b')$q$, t), '^CLOSED');
   perform test.as_postgres();

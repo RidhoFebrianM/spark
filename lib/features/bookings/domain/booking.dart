@@ -114,9 +114,9 @@ class Booking {
   /// Code in the attendance QR link; readable only by the organizer and admins (RLS).
   final String? attendanceToken;
 
-  /// The QR form is open from 15 minutes before the start until 15 minutes after (same rule as the server).
+  /// The QR form is open from 15 minutes before the start until 24 hours after (same rule as the server).
   DateTime get attendanceOpensAt => startAt.subtract(const Duration(minutes: 15));
-  DateTime get attendanceClosesAt => startAt.add(const Duration(minutes: 15));
+  DateTime get attendanceClosesAt => startAt.add(const Duration(hours: 24));
 }
 
 class Attendee {

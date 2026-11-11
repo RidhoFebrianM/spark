@@ -153,7 +153,7 @@
       const already = store.get(doneKey);
       if (already !== null) return done(already);
       if (info.state === 'not_yet') return closed('Absensi belum dibuka', `Absensi dibuka pukul ${wib(info.opens_at)} WIB.`);
-      if (info.state === 'closed') return closed('Absensi sudah ditutup', `Absensi ditutup pukul ${wib(info.closes_at)} WIB.`);
+      if (info.state === 'closed') return closed('Absensi sudah ditutup', `Absensi ditutup ${wib(info.closes_at, true)} WIB.`);
       show('form');
       $('name').focus();
     }

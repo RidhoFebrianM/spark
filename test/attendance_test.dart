@@ -28,7 +28,7 @@ BookingDetail _detail(List<Map<String, dynamic>> attendees) => BookingDetail.fro
 void main() {
   setUpAll(() => initializeDateFormatting('id'));
 
-  test('attendance window is 15 minutes either side of the start, attendees in arrival order', () {
+  test('attendance window opens 15 minutes before the start and closes 24 hours after, attendees in arrival order', () {
     final d = _detail([
       {
         'participant_name': 'Rina',
@@ -40,7 +40,7 @@ void main() {
     ]);
     expect(d.booking.attendanceToken, 'abc123');
     expect(d.booking.attendanceOpensAt, DateTime.utc(2026, 10, 27, 1, 45));
-    expect(d.booking.attendanceClosesAt, DateTime.utc(2026, 10, 27, 2, 15));
+    expect(d.booking.attendanceClosesAt, DateTime.utc(2026, 10, 28, 2));
     expect(d.attendees.map((a) => a.name), ['Budi', 'Rina']);
   });
 

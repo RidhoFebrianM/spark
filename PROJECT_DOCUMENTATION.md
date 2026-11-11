@@ -357,7 +357,7 @@ Menu admin hanya ditampilkan berdasarkan role, tetapi **route-nya tidak dijaga d
 | `save_push_subscription(p_endpoint, p_p256dh, p_auth)` | user aktif | Simpan perangkat notifikasi |
 | `delete_push_subscription(p_endpoint)` | user aktif | Hapus perangkat milik sendiri |
 | `attendance_info(p_token)` | **publik (anon)** | Judul, ruangan, jam rapat + status form (`open`/`not_yet`/`closed`/`unavailable`); hanya untuk pemegang kode |
-| `submit_attendance(p_token, p_device, p_name, p_position, p_company)` | **publik (anon)** | Catat kehadiran; hanya rapat `confirmed`, 15 menit sebelum s.d. 15 menit setelah mulai, satu kali per perangkat |
+| `submit_attendance(p_token, p_device, p_name, p_position, p_company)` | **publik (anon)** | Catat kehadiran; hanya rapat `confirmed`, 15 menit sebelum s.d. 24 jam setelah mulai, satu kali per perangkat |
 
 Akses tabel langsung (SELECT, dan tulis untuk tabel master oleh admin) dibatasi RLS.
 
@@ -412,7 +412,7 @@ Akses tabel langsung (SELECT, dan tulis untuk tabel master oleh admin) dibatasi 
 **Absensi QR** (keputusan klien 2026-10-25):
 1. Setiap pemesanan punya `attendance_token` acak (128 bit). QR berisi `https://<host>/hadir.html?t=<token>` — bukan ID pemesanan.
 2. Kartu "Absensi rapat" dan QR hanya tampil untuk pemesan/admin dan hanya bila status `confirmed` (atau `completed`). Server juga menolak rapat yang belum disetujui.
-3. Form dibuka **15 menit sebelum sampai 15 menit setelah jam mulai** (contoh: rapat 09:00 → 08:45–09:15 WIB). Di luar itu halaman menampilkan "belum dibuka" / "sudah ditutup".
+3. Form dibuka **15 menit sebelum sampai 24 jam setelah jam mulai** (contoh: rapat Senin 09:00 → Senin 08:45 s.d. Selasa 09:00 WIB). Di luar itu halaman menampilkan "belum dibuka" / "sudah ditutup".
 4. Isian: nama, jabatan, perusahaan (wajib, maks. 100 karakter). Nama+perusahaan yang sama hanya tercatat sekali (`DUPLICATE`). Maksimal 500 peserta per rapat (rem untuk link yang bocor).
 4a. **Satu HP satu absen per rapat** (koreksi klien 2026-10-25): `hadir.html` membuat ID perangkat acak (`localStorage` `spark-device`) dan mengirimnya sebagai `p_device`; database menolak absen kedua dari ID yang sama (`DEVICE_USED`). Setelah absen, membuka QR lagi di HP itu langsung menampilkan "sudah tercatat" — tidak ada tombol isi untuk peserta lain.
 5. Karyawan dan tamu eksternal memakai alur yang sama, tanpa login.
@@ -521,7 +521,7 @@ Setelah deploy web: pengguna PWA perlu menutup dan membuka ulang aplikasi untuk 
 | L-10 | Super admin boleh menyetujui pengajuannya sendiri (asumsi A-05). |
 | L-11 | Bukan git repository — tidak ada riwayat perubahan atau rollback kode. |
 | L-12 | PDF daftar hadir memakai font bawaan (Latin-1): huruf beraksen aman, tanda kutip/pisah dari keyboard HP diubah ke versi biasa, huruf non-Latin (mis. aksara Asia) tercetak `?`. Tampilan di aplikasi tetap benar. |
-| L-13 | Absensi tidak memverifikasi kehadiran fisik: siapa pun yang memegang link selama jendela 30 menit bisa mengisi. Batas satu absen per HP bergantung pada penyimpanan browser: mode penyamaran/incognito, browser lain di HP yang sama, atau menghapus data situs menghasilkan ID baru. |
+| L-13 | Absensi tidak memverifikasi kehadiran fisik: siapa pun yang memegang link selama jendela absensi (sampai 24 jam setelah rapat mulai) bisa mengisi. Batas satu absen per HP bergantung pada penyimpanan browser: mode penyamaran/incognito, browser lain di HP yang sama, atau menghapus data situs menghasilkan ID baru. |
 | L-14 | Kop PDF memakai teks "PT PLN INDONESIA POWER / UNIT BISNIS PEMBANGKITAN KEPRI" dan kota tanda tangan "Batam" — perlu dikonfirmasi klien. |
 
 ## 24. Temuan audit dan tingkat keparahan
@@ -585,7 +585,7 @@ Dijalankan pada 2026-10-24 di mesin pengembangan (Windows 11, RAM 8 GB).
 | Aturan booking DB T01–T18 | Validasi, bentrok, UBP, RLS, persetujuan, pembatalan, kedaluwarsa, jadwal | Sesuai | PASS | `run.sh` |
 | T19 konsumsi 2x | Maks 2 penyajian, bernomor 1–2 | Sesuai | PASS | test baru |
 | T20 langganan push | Validasi https, perangkat pindah ke user terakhir, user lain tak bisa hapus, klien tak bisa baca, notifikasi tetap tercipta tanpa Vault | Sesuai | PASS | test baru |
-| T22 absensi QR | Rapat belum disetujui ditolak, jendela ±15 menit, validasi, duplikat, satu absen per HP (`DEVICE_USED`), kode salah tidak membocorkan data, hanya pemilik & admin melihat daftar | Sesuai | PASS | test baru 2026-10-25 |
+| T22 absensi QR | Rapat belum disetujui ditolak, jendela -15 menit s.d. +24 jam, validasi, duplikat, satu absen per HP (`DEVICE_USED`), kode salah tidak membocorkan data, hanya pemilik & admin melihat daftar | Sesuai | PASS | test baru 2026-10-25 |
 | T21 akses laporan | Super admin membaca semua booking; karyawan hanya miliknya | Sesuai | PASS | test baru |
 | Konkurensi | 10 sesi slot sama → 1 sukses; Full vs A → 1; A vs B → 1; tak ada slot tumpang tindih | Sesuai | PASS | `concurrency_test.sh` |
 | `delete-user` tanpa token | 401 | 401 | PASS | Supabase lokal |

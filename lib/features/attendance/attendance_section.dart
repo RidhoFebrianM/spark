@@ -42,7 +42,7 @@ class AttendanceSection extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'QR aktif ${fmtTime(b.attendanceOpensAt)}–${fmtTime(b.attendanceClosesAt)} WIB. '
+                  'QR aktif ${fmtTime(b.attendanceOpensAt)} WIB s.d. 24 jam setelah rapat mulai. '
                   'Tampilkan di proyektor atau bagikan ke peserta; peserta mengisi nama, jabatan, dan perusahaan.',
                   style: const TextStyle(color: PlnColors.muted),
                 ),
@@ -138,7 +138,7 @@ class AttendanceQrPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Absensi dibuka ${fmtTime(booking.attendanceOpensAt)}–${fmtTime(booking.attendanceClosesAt)} WIB',
+                  'Absensi dibuka ${fmtTime(booking.attendanceOpensAt)} WIB s.d. ${fmtDate(booking.attendanceClosesAt)} ${fmtTime(booking.attendanceClosesAt)} WIB',
                   style: const TextStyle(color: PlnColors.muted),
                 ),
                 const SizedBox(height: 20),
