@@ -49,10 +49,34 @@ String _csvCell(String raw) {
   return RegExp(r'[",;\n\r]').hasMatch(v) ? '"${v.replaceAll('"', '""')}"' : v;
 }
 
+/// "Snack 1 ×20 (09:30)"; cancelled servings are left out.
+List<String> cateringSummary(Booking b) => [
+  for (final c in b.catering)
+    if (c.status != PrepStatus.cancelled) '${b.cateringTitle(c)} ×${c.quantity} (${fmtTime(c.servingAt)})',
+];
+
 /// One row per booking, WIB times; opens directly in Excel / Sheets.
 String usageCsv(List<Booking> bookings) {
+  String serving(Booking b, int i) {
+    final s = cateringSummary(b);
+    return i < s.length ? s[i] : '';
+  }
+
   final rows = [
-    ['Pengguna', 'Kode', 'Tanggal', 'Mulai', 'Selesai', 'Durasi (menit)', 'Ruangan', 'Judul', 'Peserta', 'Status'],
+    [
+      'Pengguna',
+      'Kode',
+      'Tanggal',
+      'Mulai',
+      'Selesai',
+      'Durasi (menit)',
+      'Ruangan',
+      'Judul',
+      'Peserta',
+      'Status',
+      'Konsumsi 1',
+      'Konsumsi 2',
+    ],
     for (final b in bookings)
       [
         b.organizerName ?? '-',
@@ -65,6 +89,8 @@ String usageCsv(List<Booking> bookings) {
         b.title,
         '${b.participantCount}',
         b.status.label,
+        serving(b, 0),
+        serving(b, 1),
       ],
   ];
   return rows.map((r) => r.map(_csvCell).join(',')).join('\r\n');
@@ -208,7 +234,9 @@ class _Report extends StatelessWidget {
                   ListTile(
                     dense: true,
                     title: Text(b.title),
-                    subtitle: Text('${b.roomName} · ${fmtRange(b.startAt, b.endAt)}'),
+                    subtitle: Text(
+                      ['${b.roomName} · ${fmtRange(b.startAt, b.endAt)}', ...cateringSummary(b)].join('\n'),
+                    ),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () => context.push('/booking/${b.id}'),
                   ),

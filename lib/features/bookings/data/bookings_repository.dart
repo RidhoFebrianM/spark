@@ -77,7 +77,7 @@ class BookingsRepository {
   Future<List<Booking>> usage(DateTime fromUtc, DateTime toUtc) => _guard(() async {
     final rows = await _client
         .from('bookings')
-        .select(_select)
+        .select('$_select, booking_catering(*)')
         .inFilter('status', ['confirmed', 'completed'])
         .gte('start_at', fromUtc.toIso8601String())
         .lt('start_at', toUtc.toIso8601String())

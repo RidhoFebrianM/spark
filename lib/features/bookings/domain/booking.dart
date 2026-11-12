@@ -64,6 +64,13 @@ const participantTypeLabels = {'internal': 'Internal', 'external': 'Eksternal', 
 
 DateTime _ts(Object? v) => DateTime.parse(v as String).toUtc();
 
+// A one-to-one embed comes back as an object, one-to-many as a list; accept both.
+List<Map<String, dynamic>> _many(Object? v) => switch (v) {
+  final Map<String, dynamic> m => [m],
+  final List l => [for (final e in l) e as Map<String, dynamic>],
+  _ => const [],
+};
+
 class Booking {
   Booking.fromJson(Map<String, dynamic> j)
     : id = j['id'] as String,
@@ -87,7 +94,9 @@ class Booking {
       rejectionReason = j['rejection_reason'] as String?,
       cancellationReason = j['cancellation_reason'] as String?,
       notes = j['notes'] as String?,
-      attendanceToken = j['attendance_token'] as String?;
+      attendanceToken = j['attendance_token'] as String?,
+      catering = [for (final c in _many(j['booking_catering'])) CateringRequest.fromJson(c)]
+        ..sort((a, b) => a.sequence.compareTo(b.sequence));
 
   final String id;
   final String code;
@@ -113,6 +122,15 @@ class Booking {
 
   /// Code in the attendance QR link; readable only by the organizer and admins (RLS).
   final String? attendanceToken;
+
+  /// Up to two servings, ordered ("Snack 1", "Snack 2"); empty unless the query embeds `booking_catering`.
+  final List<CateringRequest> catering;
+
+  /// "Snack 1" / "Snack 2" when snack is served twice, otherwise the plain catering label.
+  String cateringTitle(CateringRequest c) {
+    final label = cateringLabels[c.type] ?? c.type;
+    return catering.length > 1 && c.type == 'snack' ? 'Snack ${c.sequence}' : label;
+  }
 
   /// The QR form is open from 15 minutes before the start until 24 hours after (same rule as the server).
   DateTime get attendanceOpensAt => startAt.subtract(const Duration(minutes: 15));
@@ -209,8 +227,6 @@ class BookingDetail {
         for (final f in j['booking_facilities'] as List? ?? const [])
           FacilityRequest.fromJson(f as Map<String, dynamic>),
       ],
-      catering = [for (final c in _many(j['booking_catering'])) CateringRequest.fromJson(c)]
-        ..sort((a, b) => a.sequence.compareTo(b.sequence)),
       transport = [
         for (final t in j['booking_transport'] as List? ?? const [])
           TransportRequest.fromJson(t as Map<String, dynamic>),
@@ -224,24 +240,12 @@ class BookingDetail {
   final Booking booking;
   final List<FacilityRequest> facilities;
 
-  /// Up to two servings, ordered ("Snack 1", "Snack 2").
-  final List<CateringRequest> catering;
+  List<CateringRequest> get catering => booking.catering;
   final List<TransportRequest> transport;
   final List<ApprovalRecord> approvals;
 
   /// QR attendance, in arrival order.
   final List<Attendee> attendees;
 
-  // A one-to-one embed comes back as an object, one-to-many as a list; accept both.
-  static List<Map<String, dynamic>> _many(Object? v) => switch (v) {
-    final Map<String, dynamic> m => [m],
-    final List l => [for (final e in l) e as Map<String, dynamic>],
-    _ => const [],
-  };
-
-  /// "Snack 1" / "Snack 2" when snack is served twice, otherwise the plain catering label.
-  String cateringTitle(CateringRequest c) {
-    final label = cateringLabels[c.type] ?? c.type;
-    return catering.length > 1 && c.type == 'snack' ? 'Snack ${c.sequence}' : label;
-  }
+  String cateringTitle(CateringRequest c) => booking.cateringTitle(c);
 }

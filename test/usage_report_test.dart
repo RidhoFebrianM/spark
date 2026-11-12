@@ -3,7 +3,15 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:spark/features/bookings/domain/booking.dart';
 import 'package:spark/features/reports/usage_report_page.dart';
 
-Booking _b(String user, String name, String start, int minutes, {String title = 'Rapat', String room = 'Ruang A'}) {
+Booking _b(
+  String user,
+  String name,
+  String start,
+  int minutes, {
+  String title = 'Rapat',
+  String room = 'Ruang A',
+  List<Map<String, dynamic>> catering = const [],
+}) {
   final s = DateTime.parse(start);
   return Booking.fromJson({
     'id': '$user$start',
@@ -19,6 +27,7 @@ Booking _b(String user, String name, String start, int minutes, {String title = 
     'participant_type': 'internal',
     'meeting_mode': 'offline',
     'status': 'confirmed',
+    'booking_catering': catering,
   });
 }
 
@@ -42,12 +51,41 @@ void main() {
   test('usageCsv uses WIB times and quotes risky cells', () {
     final csv = usageCsv([_b('u1', 'Ani', '2026-10-01T17:30:00Z', 45, title: 'Rapat "A", final')]).split('\r\n');
     expect(csv, hasLength(2));
-    expect(csv[1], 'Ani,BK-u1,2026-10-02,00:30,01:15,45,Ruang A,"Rapat ""A"", final",5,Terkonfirmasi');
+    expect(csv[1], 'Ani,BK-u1,2026-10-02,00:30,01:15,45,Ruang A,"Rapat ""A"", final",5,Terkonfirmasi,,');
   });
 
   test('usageCsv neutralises spreadsheet formulas', () {
     final row = usageCsv([_b('u1', '=HYPERLINK("x")', '2026-10-01T02:00:00Z', 30, title: '+cmd')]).split('\r\n')[1];
     expect(row, startsWith('"\'=HYPERLINK(""x"")",'));
     expect(row, contains(",'+cmd,"));
+  });
+
+  test('usageCsv lists snack 1 and snack 2, skipping cancelled servings', () {
+    Map<String, dynamic> c(int seq, String at, {String status = 'pending'}) => {
+      'id': 'c$seq',
+      'sequence': seq,
+      'catering_type': 'snack',
+      'quantity': 20,
+      'serving_at': at,
+      'status': status,
+    };
+    final b = _b(
+      'u1',
+      'Ani',
+      '2026-10-01T02:00:00Z',
+      240,
+      catering: [c(2, '2026-10-01T05:00:00Z'), c(1, '2026-10-01T02:30:00Z')],
+    );
+    expect(cateringSummary(b), ['Snack 1 ×20 (09:30)', 'Snack 2 ×20 (12:00)']);
+    expect(usageCsv([b]).split('\r\n')[1], endsWith(',Terkonfirmasi,Snack 1 ×20 (09:30),Snack 2 ×20 (12:00)'));
+
+    final cancelled = _b(
+      'u1',
+      'Ani',
+      '2026-10-01T02:00:00Z',
+      60,
+      catering: [c(1, '2026-10-01T02:30:00Z', status: 'cancelled')],
+    );
+    expect(cateringSummary(cancelled), isEmpty);
   });
 }
