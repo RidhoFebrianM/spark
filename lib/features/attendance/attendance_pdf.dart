@@ -7,8 +7,8 @@ import 'package:pdf/widgets.dart' as pw;
 import '../../core/jakarta_time.dart';
 import '../bookings/domain/booking.dart';
 
-const _navy = PdfColor.fromInt(0xFF0D4A73);
-const _line = PdfColor.fromInt(0xFF9AA5B1);
+const pdfNavy = PdfColor.fromInt(0xFF0D4A73);
+const pdfLine = PdfColor.fromInt(0xFF9AA5B1);
 
 // shortcut: built-in Helvetica covers Latin-1 only; phone keyboards' curly quotes/dashes are mapped to ASCII and
 // any other character (e.g. CJK) prints as "?". Embed a Unicode TTF if such names become common.
@@ -18,6 +18,48 @@ String pdfSafe(String v) => v
     .replaceAll(RegExp('[\u2013\u2014\u2212]'), '-')
     .replaceAll('\u2026', '...')
     .replaceAll(RegExp('[^\u0000-\u00FF]'), '?');
+
+/// PLN Indonesia Power letterhead: logo left, unit name right, double rule below.
+pw.Widget pdfLetterhead(Uint8List logo) => pw.Column(
+  children: [
+    pw.Row(
+      crossAxisAlignment: pw.CrossAxisAlignment.center,
+      children: [
+        pw.Image(pw.MemoryImage(logo), height: 34),
+        pw.SizedBox(width: 16),
+        pw.Expanded(
+          child: pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.end,
+            children: [
+              pw.Text(
+                'PT PLN INDONESIA POWER',
+                style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold, color: pdfNavy),
+              ),
+              pw.Text('UNIT BISNIS PEMBANGKITAN KEPRI', style: pw.TextStyle(fontSize: 10, color: pdfNavy)),
+            ],
+          ),
+        ),
+      ],
+    ),
+    pw.SizedBox(height: 6),
+    pw.Container(height: 2, color: pdfNavy),
+    pw.SizedBox(height: 1.5),
+    pw.Container(height: 0.6, color: pdfNavy),
+    pw.SizedBox(height: 14),
+  ],
+);
+
+/// "Dicetak dari SPARK pada …" left, page x of y right.
+pw.Widget pdfFooter(pw.Context context, String printed) {
+  const small = pw.TextStyle(fontSize: 9, color: PdfColors.grey700);
+  return pw.Row(
+    mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+    children: [
+      pw.Text('Dicetak dari SPARK pada $printed WIB', style: small),
+      pw.Text('Halaman ${context.pageNumber} dari ${context.pagesCount}', style: small),
+    ],
+  );
+}
 
 /// Printable "Daftar Hadir Rapat" on A4 with the PLN Indonesia Power letterhead.
 Future<Uint8List> buildAttendancePdf(BookingDetail d, {required Uint8List logo, DateTime? printedAt}) {
@@ -33,44 +75,8 @@ Future<Uint8List> buildAttendancePdf(BookingDetail d, {required Uint8List logo, 
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4,
       margin: const pw.EdgeInsets.fromLTRB(40, 32, 40, 36),
-      header: (context) => pw.Column(
-        children: [
-          pw.Row(
-            crossAxisAlignment: pw.CrossAxisAlignment.center,
-            children: [
-              pw.Image(pw.MemoryImage(logo), height: 34),
-              pw.SizedBox(width: 16),
-              pw.Expanded(
-                child: pw.Column(
-                  crossAxisAlignment: pw.CrossAxisAlignment.end,
-                  children: [
-                    pw.Text(
-                      'PT PLN INDONESIA POWER',
-                      style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold, color: _navy),
-                    ),
-                    pw.Text('UNIT BISNIS PEMBANGKITAN KEPRI', style: pw.TextStyle(fontSize: 10, color: _navy)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          pw.SizedBox(height: 6),
-          pw.Container(height: 2, color: _navy),
-          pw.SizedBox(height: 1.5),
-          pw.Container(height: 0.6, color: _navy),
-          pw.SizedBox(height: 14),
-        ],
-      ),
-      footer: (context) => pw.Row(
-        mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-        children: [
-          pw.Text('Dicetak dari SPARK pada $printed WIB', style: small.copyWith(color: PdfColors.grey700)),
-          pw.Text(
-            'Halaman ${context.pageNumber} dari ${context.pagesCount}',
-            style: small.copyWith(color: PdfColors.grey700),
-          ),
-        ],
-      ),
+      header: (context) => pdfLetterhead(logo),
+      footer: (context) => pdfFooter(context, printed),
       build: (context) => [
         pw.Center(
           child: pw.Text(
@@ -112,9 +118,9 @@ Future<Uint8List> buildAttendancePdf(BookingDetail d, {required Uint8List logo, 
                 a.checkedInAt == null ? '-' : '${fmtTime(a.checkedInAt!)} WIB',
               ],
           ],
-          border: pw.TableBorder.all(color: _line, width: 0.6),
+          border: pw.TableBorder.all(color: pdfLine, width: 0.6),
           headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white, fontSize: 10),
-          headerDecoration: const pw.BoxDecoration(color: _navy),
+          headerDecoration: const pw.BoxDecoration(color: pdfNavy),
           cellStyle: const pw.TextStyle(fontSize: 10),
           cellPadding: const pw.EdgeInsets.symmetric(horizontal: 6, vertical: 5),
           columnWidths: const {

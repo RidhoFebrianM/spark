@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -10,6 +11,7 @@ import '../../core/widgets.dart';
 import '../bookings/data/bookings_repository.dart';
 import '../bookings/domain/booking.dart';
 import '../vehicles/vehicles.dart';
+import 'report_export.dart';
 
 /// One user's room usage in the report period.
 class UserUsage {
@@ -47,6 +49,49 @@ String _csvCell(String raw) {
   // A leading = + - @ makes Excel run the cell as a formula (CSV injection); a leading quote keeps it plain text.
   final v = RegExp(r'^[=+\-@\t\r]').hasMatch(raw) ? "'$raw" : raw;
   return RegExp(r'[",;\n\r]').hasMatch(v) ? '"${v.replaceAll('"', '""')}"' : v;
+}
+
+/// Saves [report] as PDF / Excel / CSV under `fileBase.<ext>`; only the web build can download.
+Future<void> exportReport(BuildContext context, String format, String fileBase, Report report, String csv) async {
+  final ok = switch (format) {
+    'pdf' => downloadBytes(
+      '$fileBase.pdf',
+      await buildReportPdf(report, logo: (await rootBundle.load('assets/images/logo_pln_ip.png')).buffer.asUint8List()),
+      'application/pdf',
+    ),
+    'xlsx' => downloadBytes('$fileBase.xlsx', buildReportXlsx(report), xlsxMime),
+    _ => downloadText('$fileBase.csv', csv),
+  };
+  if (!ok && context.mounted) showSnack(context, 'Unduh laporan hanya tersedia di versi web.');
+}
+
+/// App bar download button: PDF, Excel or CSV. Disabled when [onSelected] is null.
+class DownloadMenu extends StatelessWidget {
+  const DownloadMenu({super.key, required this.onSelected});
+
+  final ValueChanged<String>? onSelected;
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<String>(
+    tooltip: 'Unduh laporan',
+    enabled: onSelected != null,
+    onSelected: onSelected,
+    icon: const Icon(Icons.download_outlined),
+    itemBuilder: (_) => const [
+      PopupMenuItem(
+        value: 'pdf',
+        child: ListTile(leading: Icon(Icons.picture_as_pdf_outlined), title: Text('PDF')),
+      ),
+      PopupMenuItem(
+        value: 'xlsx',
+        child: ListTile(leading: Icon(Icons.table_chart_outlined), title: Text('Excel (.xlsx)')),
+      ),
+      PopupMenuItem(
+        value: 'csv',
+        child: ListTile(leading: Icon(Icons.description_outlined), title: Text('CSV')),
+      ),
+    ],
+  );
 }
 
 /// "Snack 1 ×20 (09:30)"; cancelled servings are left out.
@@ -96,6 +141,70 @@ String usageCsv(List<Booking> bookings) {
   return rows.map((r) => r.map(_csvCell).join(',')).join('\r\n');
 }
 
+/// PDF / Excel content: summary, recap per user, one row per booking.
+Report usageReport(List<Booking> bookings, String period) {
+  final users = summarizeUsage(bookings);
+  final konsumsi = [for (final b in bookings) cateringSummary(b)];
+  return Report(
+    title: 'Laporan Pemakaian Ruang Rapat',
+    period: period,
+    summary: [
+      ('Pengguna', '${users.length}'),
+      ('Rapat', '${bookings.length}'),
+      ('Total waktu', fmtDuration(users.fold(Duration.zero, (sum, u) => sum + u.total))),
+      ('Rapat dengan konsumsi', '${konsumsi.where((k) => k.isNotEmpty).length}'),
+    ],
+    tables: [
+      ReportTable(
+        'Rekap per pengguna',
+        ['No', 'Pengguna', 'Jumlah rapat', 'Total waktu', 'Ruangan'],
+        [
+          for (final (i, u) in users.indexed)
+            ['${i + 1}', u.name, '${u.bookings.length}', fmtDuration(u.total), u.rooms.join(', ')],
+        ],
+        widths: [5, 30, 13, 14, 45],
+        center: {0, 2, 3},
+      ),
+      ReportTable(
+        'Rincian pemesanan',
+        [
+          'No',
+          'Tanggal',
+          'Waktu (WIB)',
+          'Durasi',
+          'Ruangan',
+          'Judul rapat',
+          'Pengguna',
+          'Peserta',
+          'Konsumsi 1',
+          'Konsumsi 2',
+          'Kode',
+          'Status',
+        ],
+        [
+          for (final (i, b) in bookings.indexed)
+            [
+              '${i + 1}',
+              fmtDate(b.startAt),
+              '${fmtTime(b.startAt)} - ${fmtTime(b.endAt)}',
+              fmtDuration(b.endAt.difference(b.startAt)),
+              b.roomName,
+              b.title,
+              b.organizerName ?? '-',
+              '${b.participantCount}',
+              konsumsi[i].elementAtOrNull(0) ?? '-',
+              konsumsi[i].elementAtOrNull(1) ?? '-',
+              b.code,
+              b.status.label,
+            ],
+        ],
+        widths: [5, 15, 13, 9, 14, 24, 17, 9, 18, 18, 12, 15],
+        center: {0, 2, 3, 7, 10},
+      ),
+    ],
+  );
+}
+
 /// Key: first and last day (inclusive) of the period, Jakarta calendar dates.
 final usageReportProvider = FutureProvider.autoDispose.family<List<Booking>, (DateTime, DateTime)>(
   (ref, period) => ref
@@ -133,13 +242,15 @@ class _UsageReportPageState extends ConsumerState<UsageReportPage> {
     if (picked != null) setState(() => _period = (picked.start, picked.end));
   }
 
-  void _download(List<Booking> bookings) {
+  void _download(List<Booking> bookings, String format) {
     final d = DateFormat('yyyyMMdd');
-    final ok = downloadText(
-      'laporan-ruang-rapat_${d.format(_period.$1)}-${d.format(_period.$2)}.csv',
+    exportReport(
+      context,
+      format,
+      'laporan-ruang-rapat_${d.format(_period.$1)}-${d.format(_period.$2)}',
+      usageReport(bookings, _periodLabel),
       usageCsv(bookings),
     );
-    if (!ok) showSnack(context, 'Unduh laporan hanya tersedia di versi web.');
   }
 
   @override
@@ -150,11 +261,7 @@ class _UsageReportPageState extends ConsumerState<UsageReportPage> {
       appBar: AppBar(
         title: const Text('Laporan Pemakaian Ruang'),
         actions: [
-          IconButton(
-            tooltip: 'Unduh CSV',
-            onPressed: bookings == null || bookings.isEmpty ? null : () => _download(bookings),
-            icon: const Icon(Icons.download_outlined),
-          ),
+          DownloadMenu(onSelected: bookings == null || bookings.isEmpty ? null : (f) => _download(bookings, f)),
           const SizedBox(width: 8),
         ],
       ),
@@ -336,6 +443,67 @@ String carUsageCsv(List<VehicleBooking> trips) {
   return rows.map((r) => r.map(_csvCell).join(',')).join('\r\n');
 }
 
+/// PDF / Excel content: summary, recap per car, one row per trip.
+Report carUsageReport(List<VehicleBooking> trips, String period) {
+  final cars = summarizeCarUsage(trips);
+  final f = DateFormat('d MMM y HH:mm', 'id');
+  return Report(
+    title: 'Laporan Pemakaian Mobil',
+    period: period,
+    summary: [
+      ('Mobil', '${cars.length}'),
+      ('Perjalanan', '${trips.length}'),
+      ('Total waktu', fmtDuration(cars.fold(Duration.zero, (sum, c) => sum + c.total))),
+    ],
+    tables: [
+      ReportTable(
+        'Rekap per mobil',
+        ['No', 'Mobil', 'Nomor polisi', 'Jumlah perjalanan', 'Total waktu', 'Pengguna'],
+        [
+          for (final (i, c) in cars.indexed)
+            ['${i + 1}', c.name, c.plateNumber, '${c.trips.length}', fmtDuration(c.total), c.users.join(', ')],
+        ],
+        widths: [5, 20, 14, 13, 14, 45],
+        center: {0, 2, 3, 4},
+      ),
+      ReportTable(
+        'Rincian perjalanan',
+        [
+          'No',
+          'Berangkat (WIB)',
+          'Kembali (WIB)',
+          'Durasi',
+          'Mobil',
+          'Nomor polisi',
+          'Pengguna',
+          'Tujuan',
+          'Keperluan',
+          'Penumpang',
+          'Kode',
+        ],
+        [
+          for (final (i, t) in trips.indexed)
+            [
+              '${i + 1}',
+              f.format(utcToJakarta(t.startAt)),
+              f.format(utcToJakarta(t.endAt)),
+              fmtDuration(t.endAt.difference(t.startAt)),
+              t.vehicleName,
+              t.plateNumber,
+              t.organizerName ?? '-',
+              t.destination,
+              t.purpose,
+              '${t.passengerCount}',
+              t.code,
+            ],
+        ],
+        widths: [5, 17, 17, 10, 16, 13, 20, 22, 30, 10, 17],
+        center: {0, 1, 2, 3, 5, 9, 10},
+      ),
+    ],
+  );
+}
+
 final carUsageReportProvider = FutureProvider.autoDispose.family<List<VehicleBooking>, (DateTime, DateTime)>(
   (ref, period) => ref
       .watch(vehiclesRepositoryProvider)
@@ -367,26 +535,31 @@ class _CarUsageReportPageState extends ConsumerState<CarUsageReportPage> {
     if (picked != null) setState(() => _period = (picked.start, picked.end));
   }
 
-  void _download(List<VehicleBooking> trips) {
+  String get _periodLabel {
+    final f = DateFormat('d MMM y', 'id');
+    return '${f.format(_period.$1)} – ${f.format(_period.$2)}';
+  }
+
+  void _download(List<VehicleBooking> trips, String format) {
     final d = DateFormat('yyyyMMdd');
-    final ok = downloadText('laporan-mobil_${d.format(_period.$1)}-${d.format(_period.$2)}.csv', carUsageCsv(trips));
-    if (!ok) showSnack(context, 'Unduh laporan hanya tersedia di versi web.');
+    exportReport(
+      context,
+      format,
+      'laporan-mobil_${d.format(_period.$1)}-${d.format(_period.$2)}',
+      carUsageReport(trips, _periodLabel),
+      carUsageCsv(trips),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final report = ref.watch(carUsageReportProvider(_period));
     final trips = report.value;
-    final f = DateFormat('d MMM y', 'id');
     return Scaffold(
       appBar: AppBar(
         title: const Text('Laporan Pemakaian Mobil'),
         actions: [
-          IconButton(
-            tooltip: 'Unduh CSV',
-            onPressed: trips == null || trips.isEmpty ? null : () => _download(trips),
-            icon: const Icon(Icons.download_outlined),
-          ),
+          DownloadMenu(onSelected: trips == null || trips.isEmpty ? null : (f) => _download(trips, f)),
           const SizedBox(width: 8),
         ],
       ),
@@ -398,7 +571,7 @@ class _CarUsageReportPageState extends ConsumerState<CarUsageReportPage> {
             Card(
               child: ListTile(
                 leading: const Icon(Icons.date_range_outlined),
-                title: Text('${f.format(_period.$1)} – ${f.format(_period.$2)}'),
+                title: Text(_periodLabel),
                 subtitle: const Text('Perjalanan yang disetujui, menurut tanggal berangkat'),
                 trailing: const Icon(Icons.edit_calendar_outlined),
                 onTap: _pickPeriod,
