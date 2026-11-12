@@ -100,13 +100,35 @@ List<String> cateringSummary(Booking b) => [
     if (c.status != PrepStatus.cancelled) '${b.cateringTitle(c)} ×${c.quantity} (${fmtTime(c.servingAt)})',
 ];
 
+/// Report columns Snack 1 / Snack 2 / Makan siang as "×20 (09:30)", '' when not ordered.
+/// "Snack & makan siang" is one serving, so it fills both Snack 1 and Makan siang.
+({String snack1, String snack2, String lunch}) cateringColumns(Booking b) {
+  final snacks = <String>[];
+  var lunch = '';
+  for (final c in b.catering) {
+    if (c.status == PrepStatus.cancelled) continue;
+    final v = '×${c.quantity} (${fmtTime(c.servingAt)})';
+    if (c.type != 'lunch') snacks.add(v);
+    if (c.type != 'snack') lunch = v;
+  }
+  return (snack1: snacks.elementAtOrNull(0) ?? '', snack2: snacks.elementAtOrNull(1) ?? '', lunch: lunch);
+}
+
+/// Total snack and lunch packs ordered (cancelled servings left out).
+({int snack, int lunch}) cateringTotals(List<Booking> bookings) {
+  var snack = 0, lunch = 0;
+  for (final b in bookings) {
+    for (final c in b.catering) {
+      if (c.status == PrepStatus.cancelled) continue;
+      if (c.type != 'lunch') snack += c.quantity;
+      if (c.type != 'snack') lunch += c.quantity;
+    }
+  }
+  return (snack: snack, lunch: lunch);
+}
+
 /// One row per booking, WIB times; opens directly in Excel / Sheets.
 String usageCsv(List<Booking> bookings) {
-  String serving(Booking b, int i) {
-    final s = cateringSummary(b);
-    return i < s.length ? s[i] : '';
-  }
-
   final rows = [
     [
       'Pengguna',
@@ -119,8 +141,9 @@ String usageCsv(List<Booking> bookings) {
       'Judul',
       'Peserta',
       'Status',
-      'Konsumsi 1',
-      'Konsumsi 2',
+      'Snack 1',
+      'Snack 2',
+      'Makan siang',
     ],
     for (final b in bookings)
       [
@@ -134,8 +157,9 @@ String usageCsv(List<Booking> bookings) {
         b.title,
         '${b.participantCount}',
         b.status.label,
-        serving(b, 0),
-        serving(b, 1),
+        cateringColumns(b).snack1,
+        cateringColumns(b).snack2,
+        cateringColumns(b).lunch,
       ],
   ];
   return rows.map((r) => r.map(_csvCell).join(',')).join('\r\n');
@@ -144,7 +168,8 @@ String usageCsv(List<Booking> bookings) {
 /// PDF / Excel content: summary, recap per user, one row per booking.
 Report usageReport(List<Booking> bookings, String period) {
   final users = summarizeUsage(bookings);
-  final konsumsi = [for (final b in bookings) cateringSummary(b)];
+  final konsumsi = [for (final b in bookings) cateringColumns(b)];
+  final totals = cateringTotals(bookings);
   return Report(
     title: 'Laporan Pemakaian Ruang Rapat',
     period: period,
@@ -152,7 +177,9 @@ Report usageReport(List<Booking> bookings, String period) {
       ('Pengguna', '${users.length}'),
       ('Rapat', '${bookings.length}'),
       ('Total waktu', fmtDuration(users.fold(Duration.zero, (sum, u) => sum + u.total))),
-      ('Rapat dengan konsumsi', '${konsumsi.where((k) => k.isNotEmpty).length}'),
+      ('Rapat dengan konsumsi', '${bookings.where((b) => cateringSummary(b).isNotEmpty).length}'),
+      ('Paket snack', '${totals.snack}'),
+      ('Paket makan siang', '${totals.lunch}'),
     ],
     tables: [
       ReportTable(
@@ -176,8 +203,9 @@ Report usageReport(List<Booking> bookings, String period) {
           'Judul rapat',
           'Pengguna',
           'Peserta',
-          'Konsumsi 1',
-          'Konsumsi 2',
+          'Snack 1',
+          'Snack 2',
+          'Makan siang',
           'Kode',
           'Status',
         ],
@@ -192,14 +220,15 @@ Report usageReport(List<Booking> bookings, String period) {
               b.title,
               b.organizerName ?? '-',
               '${b.participantCount}',
-              konsumsi[i].elementAtOrNull(0) ?? '-',
-              konsumsi[i].elementAtOrNull(1) ?? '-',
+              konsumsi[i].snack1.isEmpty ? '-' : konsumsi[i].snack1,
+              konsumsi[i].snack2.isEmpty ? '-' : konsumsi[i].snack2,
+              konsumsi[i].lunch.isEmpty ? '-' : konsumsi[i].lunch,
               b.code,
               b.status.label,
             ],
         ],
-        widths: [5, 15, 13, 9, 14, 24, 17, 9, 18, 18, 12, 15],
-        center: {0, 2, 3, 7, 10},
+        widths: [5, 14, 12, 9, 13, 22, 16, 8, 13, 13, 13, 12, 14],
+        center: {0, 2, 3, 7, 8, 9, 10, 11},
       ),
     ],
   );

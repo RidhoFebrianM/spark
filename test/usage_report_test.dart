@@ -51,13 +51,36 @@ void main() {
   test('usageCsv uses WIB times and quotes risky cells', () {
     final csv = usageCsv([_b('u1', 'Ani', '2026-10-01T17:30:00Z', 45, title: 'Rapat "A", final')]).split('\r\n');
     expect(csv, hasLength(2));
-    expect(csv[1], 'Ani,BK-u1,2026-10-02,00:30,01:15,45,Ruang A,"Rapat ""A"", final",5,Terkonfirmasi,,');
+    expect(csv[1], 'Ani,BK-u1,2026-10-02,00:30,01:15,45,Ruang A,"Rapat ""A"", final",5,Terkonfirmasi,,,');
   });
 
   test('usageCsv neutralises spreadsheet formulas', () {
     final row = usageCsv([_b('u1', '=HYPERLINK("x")', '2026-10-01T02:00:00Z', 30, title: '+cmd')]).split('\r\n')[1];
     expect(row, startsWith('"\'=HYPERLINK(""x"")",'));
     expect(row, contains(",'+cmd,"));
+  });
+
+  Map<String, dynamic> c(int seq, String at, {String status = 'pending', String type = 'snack'}) => {
+    'id': 'c$seq',
+    'sequence': seq,
+    'catering_type': type,
+    'quantity': 20,
+    'serving_at': at,
+    'status': status,
+  };
+
+  test('lunch gets its own column; snack & lunch fills both', () {
+    final lunch = _b('u1', 'Ani', '2026-10-01T02:00:00Z', 240, catering: [c(1, '2026-10-01T05:00:00Z', type: 'lunch')]);
+    expect(usageCsv([lunch]).split('\r\n')[1], endsWith(',Terkonfirmasi,,,×20 (12:00)'));
+    final both = _b(
+      'u2',
+      'Budi',
+      '2026-10-01T02:00:00Z',
+      240,
+      catering: [c(1, '2026-10-01T05:00:00Z', type: 'snack_lunch'), c(2, '2026-10-01T06:00:00Z')],
+    );
+    expect(usageCsv([both]).split('\r\n')[1], endsWith(',Terkonfirmasi,×20 (12:00),×20 (13:00),×20 (12:00)'));
+    expect(cateringTotals([lunch, both]), (snack: 40, lunch: 40));
   });
 
   test('usageCsv lists snack 1 and snack 2, skipping cancelled servings', () {
@@ -77,7 +100,7 @@ void main() {
       catering: [c(2, '2026-10-01T05:00:00Z'), c(1, '2026-10-01T02:30:00Z')],
     );
     expect(cateringSummary(b), ['Snack 1 ×20 (09:30)', 'Snack 2 ×20 (12:00)']);
-    expect(usageCsv([b]).split('\r\n')[1], endsWith(',Terkonfirmasi,Snack 1 ×20 (09:30),Snack 2 ×20 (12:00)'));
+    expect(usageCsv([b]).split('\r\n')[1], endsWith(',Terkonfirmasi,×20 (09:30),×20 (12:00),'));
 
     final cancelled = _b(
       'u1',
