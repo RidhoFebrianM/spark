@@ -5,22 +5,18 @@ import '../../core/app_failure.dart';
 import '../auth/data/auth_repository.dart';
 import '../bookings/domain/booking.dart' show BookingStatus;
 
-/// One person in a trip group: a SPARK account ([profileId] set) or a typed name for someone without one.
+/// One person in a trip group: typed in by the filer; [profileId] is set only for the filer themself.
 class TripMember {
-  const TripMember({this.profileId, required this.fullName, this.position, this.unit});
+  const TripMember({this.profileId, required this.fullName, this.position});
 
   TripMember.fromJson(Map<String, dynamic> j)
     : profileId = j['profile_id'] as String?,
       fullName = j['full_name'] as String,
-      position = j['position'] as String?,
-      unit = null;
+      position = j['position'] as String?;
 
   final String? profileId;
   final String fullName;
   final String? position;
-
-  /// Unit kerja, only for display while picking accounts.
-  final String? unit;
 
   Map<String, dynamic> toJson() => {'profile_id': profileId, 'full_name': fullName.trim(), 'position': position};
 }
@@ -75,10 +71,6 @@ final tripProvider = FutureProvider.autoDispose.family<OfficialTrip, String>(
   (ref, id) => ref.watch(tripsRepositoryProvider).detail(id),
 );
 
-final colleaguesProvider = FutureProvider.autoDispose<List<TripMember>>(
-  (ref) => ref.watch(tripsRepositoryProvider).colleagues(),
-);
-
 void invalidateTrips(WidgetRef ref, [String? id]) {
   ref.invalidate(myTripsProvider);
   ref.invalidate(pendingTripsProvider);
@@ -131,23 +123,6 @@ class TripsRepository {
     final row = await _client.from('official_trips').select(_select).eq('id', id).maybeSingle();
     if (row == null) throw const AppFailure('NOT_FOUND', 'Pengajuan dinas tidak ditemukan.');
     return OfficialTrip.fromJson(row);
-  });
-
-  /// Active accounts to pick members from.
-  Future<List<TripMember>> colleagues() => _guard(() async {
-    final rows = await _client
-        .from('profiles')
-        .select('id, full_name, department:departments(name)')
-        .eq('is_active', true)
-        .order('full_name');
-    return [
-      for (final r in rows)
-        TripMember(
-          profileId: r['id'] as String,
-          fullName: r['full_name'] as String,
-          unit: (r['department'] as Map<String, dynamic>?)?['name'] as String?,
-        ),
-    ];
   });
 
   /// Returns the new trip id.

@@ -184,14 +184,6 @@ class _TripFormPageState extends ConsumerState<TripFormPage> {
     if (picked != null) setState(() => start ? _startTime = picked : _endTime = picked);
   }
 
-  Future<void> _addAccounts() async {
-    final picked = await showDialog<List<TripMember>>(
-      context: context,
-      builder: (_) => _ColleaguePicker(already: {for (final m in _members) ?m.profileId}),
-    );
-    if (picked != null && picked.isNotEmpty) setState(() => _members.addAll(picked));
-  }
-
   Future<void> _addByName() async {
     final m = await showDialog<TripMember>(context: context, builder: (_) => const _NameDialog());
     if (m != null) setState(() => _members.add(m));
@@ -268,12 +260,7 @@ class _TripFormPageState extends ConsumerState<TripFormPage> {
               child: ListTile(
                 leading: CircleAvatar(child: Text('${i + 1}')),
                 title: Text(m.fullName, style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: Text(
-                  [
-                    m.unit ?? m.position ?? '',
-                    if (m.profileId == null) 'tanpa akun SPARK',
-                  ].where((s) => s.isNotEmpty).join(' · '),
-                ),
+                subtitle: m.position == null ? null : Text(m.position!),
                 trailing: IconButton(
                   tooltip: 'Hapus anggota',
                   icon: const Icon(Icons.close),
@@ -281,24 +268,10 @@ class _TripFormPageState extends ConsumerState<TripFormPage> {
                 ),
               ),
             ),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _addAccounts,
-                  icon: const Icon(Icons.person_add_alt),
-                  label: const Text('Pilih pegawai'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _addByName,
-                  icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Ketik nama'),
-                ),
-              ),
-            ],
+          OutlinedButton.icon(
+            onPressed: _addByName,
+            icon: const Icon(Icons.person_add_alt),
+            label: const Text('Tambah anggota'),
           ),
           const SizedBox(height: 16),
           TextFormField(
@@ -318,69 +291,7 @@ class _TripFormPageState extends ConsumerState<TripFormPage> {
   );
 }
 
-/// Multi-select from active SPARK accounts, with a name search.
-class _ColleaguePicker extends ConsumerStatefulWidget {
-  const _ColleaguePicker({required this.already});
-
-  final Set<String> already;
-
-  @override
-  ConsumerState<_ColleaguePicker> createState() => _ColleaguePickerState();
-}
-
-class _ColleaguePickerState extends ConsumerState<_ColleaguePicker> {
-  final _picked = <TripMember>[];
-  String _q = '';
-
-  @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Pilih pegawai'),
-    contentPadding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-    content: SizedBox(
-      width: 400,
-      height: 420,
-      child: Column(
-        children: [
-          TextField(
-            autofocus: true,
-            decoration: const InputDecoration(hintText: 'Cari nama', prefixIcon: Icon(Icons.search)),
-            onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
-          ),
-          Expanded(
-            child: AsyncSection(
-              value: ref.watch(colleaguesProvider),
-              onRetry: () => ref.invalidate(colleaguesProvider),
-              builder: (all) {
-                final list = [
-                  for (final c in all)
-                    if (!widget.already.contains(c.profileId) && c.fullName.toLowerCase().contains(_q)) c,
-                ];
-                if (list.isEmpty) return const MessageView(icon: Icons.person_search, text: 'Tidak ada pegawai.');
-                return ListView(
-                  children: [
-                    for (final c in list)
-                      CheckboxListTile(
-                        value: _picked.contains(c),
-                        title: Text(c.fullName),
-                        subtitle: c.unit == null ? null : Text(c.unit!),
-                        onChanged: (on) => setState(() => on! ? _picked.add(c) : _picked.remove(c)),
-                      ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ],
-      ),
-    ),
-    actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Batal')),
-      FilledButton(onPressed: () => Navigator.pop(context, _picked), child: Text('Tambah (${_picked.length})')),
-    ],
-  );
-}
-
-/// For a member without a SPARK account.
+/// Members are typed in by the filer; not everyone has a SPARK account.
 class _NameDialog extends StatefulWidget {
   const _NameDialog();
 

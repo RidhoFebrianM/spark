@@ -63,7 +63,7 @@ Tujuan: karyawan bisa melihat ketersediaan ruangan, mengajukan pemesanan beserta
 - **Jadwal**: timeline harian per ruangan. Pemesanan orang lain hanya tampil sebagai "terisi", tanpa judul.
 - **Pesan Ruang**: formulir 8 langkah (informasi rapat → peserta & metode → pilih ruangan → pengaturan tempat → multimedia → konsumsi (maksimal 2 kali penyajian) → penjemputan tamu → review & kirim).
 - **Pemesanan**: daftar aktif dan riwayat; detail; batalkan; ubah jadwal (ruangan sama).
-- **Dinas** (`/dinas`): satu orang mengajukan perjalanan dinas (mis. UBP Kepri ↔ PLTU Tanjung Balai Karimun) untuk seluruh rombongan. Anggota dipilih dari akun SPARK atau diketik namanya (untuk yang belum punya akun). Anggota yang punya akun ikut melihat dinasnya dan mendapat notifikasi tanpa mengisi apa pun. Disetujui super admin seperti pemesanan mobil.
+- **Dinas** (`/dinas`): satu orang mengajukan perjalanan dinas (mis. UBP Kepri ↔ PLTU Tanjung Balai Karimun) untuk seluruh rombongan. Anggota diisi manual oleh pengaju (nama + jabatan/unit opsional), karena tidak semua pegawai punya akun; pengaju otomatis jadi anggota pertama. (Backend tetap mendukung anggota berakun via `profile_id`, tetapi UI tidak lagi memilih dari daftar akun — permintaan pengguna 2026-11-17.) Disetujui super admin seperti pemesanan mobil.
 - **Notifikasi** di aplikasi dan **notifikasi HP** (Web Push) yang bisa diaktifkan dari Profil.
 - **Download aplikasi** (pasang PWA ke layar utama).
 - **Absensi QR** (untuk pemesan rapat yang sudah disetujui): tampilkan QR di proyektor atau bagikan link/gambar QR; peserta (termasuk tamu eksternal tanpa akun) memindai dan mengisi nama, jabatan, perusahaan; daftar hadir terlihat di detail pemesanan dan bisa diunduh sebagai **PDF berkop PLN Indonesia Power**.
