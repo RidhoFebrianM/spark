@@ -650,3 +650,7 @@ Migrasi `20261025000006_attendance_qr.sql` diterapkan ke Supabase production dan
 ### Catatan rilis 2026-10-25 (2) — Satu HP satu absen
 
 Migrasi `20261025000007_attendance_one_per_device.sql` + `web/hadir.html` baru (tanpa tombol "Isi untuk peserta lain"), sudah di-deploy ke production 2026-10-25 dan dicek live (halaman baru tersaji, RPC 5 argumen aktif, versi 4 argumen sudah tidak ada). Diuji: T22 di test DB; API lokal (HP sama ditolak `DEVICE_USED`, HP lain diterima, tanpa ID ditolak); skrip halaman dijalankan di Node dengan DOM tiruan terhadap Supabase lokal (absen → buka lagi menampilkan "sudah tercatat", catatan lokal hilang → server tetap menolak).
+
+### Catatan rilis 2026-11-17 — Dinas
+
+Migration `20261117000011_official_trips.sql` diterapkan ke Supabase production (`db push` oleh pengguna) dan web di-deploy ke Vercel (`dpl_4Gk6y4mWM6S1FD6NDtBJNjQYtj7C`, alias spark-ubp-kepri.vercel.app). Dicek: `main.dart.js` live memuat halaman Dinas. Uji isi form sungguhan di production belum dilakukan.
