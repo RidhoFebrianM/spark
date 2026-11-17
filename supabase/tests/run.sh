@@ -29,6 +29,6 @@ CONTROL
 psql < tests/00_supabase_stub.sql
 for f in migrations/*.sql; do echo "migrate $f"; psql < "$f"; done
 psql < seed.sql
-cat tests/01_booking_rules_test.sql tests/02_vehicle_rules_test.sql | psql 2>&1 | sed -n -e 's/^.*NOTICE:  //p' -e '/ERROR\|CONTEXT/p'
+cat tests/01_booking_rules_test.sql tests/02_vehicle_rules_test.sql tests/03_official_trip_rules_test.sql | psql 2>&1 | sed -n -e 's/^.*NOTICE:  //p' -e '/ERROR\|CONTEXT/p'
 bash tests/concurrency_test.sh
 echo "ALL DB TESTS PASSED"

@@ -14,6 +14,7 @@ import '../bookings/data/bookings_repository.dart';
 import '../notifications/push.dart';
 import '../bookings/domain/booking.dart';
 import '../rooms/presentation/availability_page.dart';
+import '../trips/trips.dart';
 import '../vehicles/vehicles.dart';
 
 /// Beranda (PRD 4.2, 8.3): main action first, then what needs attention, then availability.
@@ -30,7 +31,8 @@ class HomePage extends ConsumerWidget {
     final bookings = ref.watch(myBookingsProvider);
     final pending = isApprover
         ? (ref.watch(pendingApprovalsProvider).value?.length ?? 0) +
-              (ref.watch(pendingVehicleBookingsProvider).value?.length ?? 0)
+              (ref.watch(pendingVehicleBookingsProvider).value?.length ?? 0) +
+              (ref.watch(pendingTripsProvider).value?.length ?? 0)
         : 0;
 
     final now = DateTime.now().toUtc();
@@ -47,6 +49,7 @@ class HomePage extends ConsumerWidget {
         ref.invalidate(myBookingsProvider);
         ref.invalidate(pendingApprovalsProvider);
         ref.invalidate(pendingVehicleBookingsProvider);
+        ref.invalidate(pendingTripsProvider);
         ref.invalidate(availabilityProvider);
       },
       // Column, not ListView: the page is short, and sections stay built so their entrance doesn't replay on scroll.
@@ -76,6 +79,7 @@ class HomePage extends ConsumerWidget {
                   _Action(Icons.calendar_month_outlined, 'Jadwal', PlnColors.success, () => context.go('/jadwal')),
                   _Action(Icons.history, 'Riwayat', PlnColors.navy, () => context.go('/pemesanan')),
                   _Action(Icons.directions_car_outlined, 'Pesan Mobil', PlnColors.blue, () => context.push('/mobil')),
+                  _Action(Icons.luggage_outlined, 'Dinas', PlnColors.success, () => context.push('/dinas')),
                   _Action(
                     Icons.notifications_outlined,
                     'Notifikasi',
@@ -188,8 +192,7 @@ class _Hero extends StatelessWidget {
       ? 'Selamat sore'
       : 'Selamat malam';
 
-
-////----/////
+  ////----/////
 
   @override
   Widget build(BuildContext context) {
@@ -274,7 +277,6 @@ class _Hero extends StatelessWidget {
     );
   }
 }
-
 
 ////----/////
 

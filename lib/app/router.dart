@@ -16,6 +16,7 @@ import '../features/profile/presentation/profile_page.dart';
 import '../features/reports/usage_report_page.dart';
 import '../features/rooms/presentation/room_admin_page.dart';
 import '../features/schedule/presentation/schedule_page.dart';
+import '../features/trips/trip_pages.dart';
 import '../features/vehicles/vehicle_pages.dart';
 import 'home_shell.dart';
 
@@ -72,6 +73,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       page('/mobil/pesan', (_) => const VehicleBookingFormPage()),
       page('/mobil/:id', (s) => VehicleBookingDetailPage(id: s.pathParameters['id']!)),
       page('/admin/mobil', (_) => const VehicleAdminPage()),
+      page('/dinas', (_) => const TripsPage()),
+      page('/dinas/ajukan', (_) => const TripFormPage()),
+      page('/dinas/:id', (s) => TripDetailPage(id: s.pathParameters['id']!)),
       page('/admin/ruangan/:id', (s) => RoomEditPage(id: s.pathParameters['id']!)),
     ],
   );

@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/widgets.dart';
+import '../../trips/trip_pages.dart';
+import '../../trips/trips.dart';
 import '../../vehicles/vehicle_pages.dart';
 import '../../vehicles/vehicles.dart';
 import '../data/bookings_repository.dart';
 import 'booking_card.dart';
 
-/// Pending requests for approvers (PRD 2.2): rooms and cars. Decisions are made on the detail pages.
+/// Pending requests for approvers (PRD 2.2): rooms, cars and business trips. Decisions are made on the detail pages.
 class ApprovalInboxPage extends ConsumerWidget {
   const ApprovalInboxPage({super.key});
 
@@ -18,6 +20,7 @@ class ApprovalInboxPage extends ConsumerWidget {
       onRefresh: () => Future.wait([
         ref.refresh(pendingApprovalsProvider.future),
         ref.refresh(pendingVehicleBookingsProvider.future),
+        ref.refresh(pendingTripsProvider.future),
       ]).then((_) {}, onError: (_) {}),
       child: ListView(
         padding: const EdgeInsets.all(16),
@@ -40,6 +43,14 @@ class ApprovalInboxPage extends ConsumerWidget {
                     text: 'Tidak ada pengajuan mobil yang menunggu.',
                   )
                 : Column(children: [for (final b in list) VehicleBookingTile(booking: b, showOrganizer: true)]),
+          ),
+          const SectionTitle('Dinas'),
+          AsyncSection(
+            value: ref.watch(pendingTripsProvider),
+            onRetry: () => ref.invalidate(pendingTripsProvider),
+            builder: (list) => list.isEmpty
+                ? const MessageView(icon: Icons.luggage_outlined, text: 'Tidak ada pengajuan dinas yang menunggu.')
+                : Column(children: [for (final t in list) TripTile(trip: t, showOrganizer: true)]),
           ),
         ],
       ),

@@ -63,6 +63,7 @@ Tujuan: karyawan bisa melihat ketersediaan ruangan, mengajukan pemesanan beserta
 - **Jadwal**: timeline harian per ruangan. Pemesanan orang lain hanya tampil sebagai "terisi", tanpa judul.
 - **Pesan Ruang**: formulir 8 langkah (informasi rapat → peserta & metode → pilih ruangan → pengaturan tempat → multimedia → konsumsi (maksimal 2 kali penyajian) → penjemputan tamu → review & kirim).
 - **Pemesanan**: daftar aktif dan riwayat; detail; batalkan; ubah jadwal (ruangan sama).
+- **Dinas** (`/dinas`): satu orang mengajukan perjalanan dinas (mis. UBP Kepri ↔ PLTU Tanjung Balai Karimun) untuk seluruh rombongan. Anggota dipilih dari akun SPARK atau diketik namanya (untuk yang belum punya akun). Anggota yang punya akun ikut melihat dinasnya dan mendapat notifikasi tanpa mengisi apa pun. Disetujui super admin seperti pemesanan mobil.
 - **Notifikasi** di aplikasi dan **notifikasi HP** (Web Push) yang bisa diaktifkan dari Profil.
 - **Download aplikasi** (pasang PWA ke layar utama).
 - **Absensi QR** (untuk pemesan rapat yang sudah disetujui): tampilkan QR di proyektor atau bagikan link/gambar QR; peserta (termasuk tamu eksternal tanpa akun) memindai dan mengisi nama, jabatan, perusahaan; daftar hadir terlihat di detail pemesanan dan bisa diunduh sebagai **PDF berkop PLN Indonesia Power**.
@@ -239,6 +240,7 @@ Detail kolom ada di `docs/ERD.md`. Ringkasan:
 | Ruangan | `rooms` (hierarki satu tingkat: UBP Full → UBP A/B), `room_features`, `room_closures` |
 | Pemesanan | `bookings`, `booking_slots` (okupansi turunan), `booking_facilities`, `booking_catering` (≤2 per booking), `booking_transport`, `booking_attendees` (absensi QR: nama, jabatan, perusahaan, waktu hadir), `booking_approvals` |
 | Mobil | `vehicles` (armada, dikelola super admin), `vehicle_bookings` (perjalanan; boleh lintas hari; persetujuan seperti ruangan) |
+| Dinas | `official_trips` (pengajuan, kode `DNS-…`), `official_trip_members` (anggota: `profile_id` atau nama ketik) |
 | Sistem | `booking_policies` (satu baris), `notifications`, `push_subscriptions`, `audit_logs` |
 
 Mekanisme kunci:
@@ -260,6 +262,7 @@ Mekanisme kunci:
 | `20261025000007_attendance_one_per_device.sql` | Satu absen per HP per rapat (`booking_attendees.device_id`, `submit_attendance` 5 argumen) |
 | `20261103000008_confirm_prep_item.sql` | Admin menandai item persiapan siap |
 | `20261104000009_vehicle_bookings.sql` | Pemesanan mobil: `vehicles`, `vehicle_bookings` (constraint anti-bentrok per mobil), RPC `create/approve/reject/cancel_vehicle_booking`, `vehicle_availability` |
+| `20261117000011_official_trips.sql` | Pengajuan dinas: `official_trips`, `official_trip_members`, RPC `create/approve/reject/cancel_official_trip`; RLS: pemesan, anggota, admin. Test D01 |
 
 Perintah:
 

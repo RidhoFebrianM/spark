@@ -181,3 +181,9 @@ Prioritas: P0 wajib MVP · P1 penting · P2 lanjutan. Requirement ID: `docs/IMPL
 
 ### TASK-REL-001 — Build & deployment — BLOCKED
 - **Blocker:** Android SDK tidak terpasang di mesin ini (`flutter build apk` gagal: "No Android SDK found"); build iOS butuh macOS.
+
+## Update 2026-11-17 — Fitur Dinas
+
+- TASK-TRIP-001 (baru, REVIEW): pengajuan perjalanan dinas untuk satu rombongan. Migration `20261117000011_official_trips.sql`, test DB D01 (`supabase/tests/03_official_trip_rules_test.sql`), UI `lib/features/trips/` (rute `/dinas`, `/dinas/ajukan`, `/dinas/:id`), menu "Dinas" di Beranda, bagian Dinas di Persetujuan, test `test/trip_test.dart`.
+- Belum: migration belum di-push ke Supabase production; belum ada laporan/ekspor dinas; belum ada tautan dari notifikasi ke detail dinas.
+- Catatan: `test/report_export_test.dart` (2 test) sudah gagal sejak commit 20c09f3 (format sel snack berubah, test belum diperbarui).
