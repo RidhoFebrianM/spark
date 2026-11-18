@@ -49,9 +49,13 @@ void main() {
 
   test('usageReport carries snack 1 / snack 2 into the detail table', () {
     final detail = report.tables[1];
-    expect(detail.rows.first.sublist(8, 10), ['Snack 1 ×12 (09:30)', 'Snack 2 ×12 (10:30)']);
+    expect(detail.rows.first.sublist(8, 10), ['×12 (09:30)', '×12 (10:30)']);
     expect(detail.rows.last.sublist(8, 10), ['-', '-']);
-    expect(report.summary.last, ('Rapat dengan konsumsi', '1'));
+    expect(report.summary.sublist(3), [
+      ('Rapat dengan konsumsi', '1'),
+      ('Paket snack', '24'),
+      ('Paket makan siang', '0'),
+    ]);
   });
 
   test('buildReportXlsx is a zip with escaped cells, numbers and one sheet per table', () {
@@ -61,7 +65,7 @@ void main() {
     expect(file('xl/workbook.xml'), contains('<sheet name="Rincian pemesanan" sheetId="2" r:id="rId2"/>'));
     final sheet = file('xl/worksheets/sheet2.xml');
     expect(sheet, contains('Rapat &lt;evaluasi&gt; &amp; &quot;kinerja&quot;'));
-    expect(sheet, contains('Snack 2 ×12 (10:30)'));
+    expect(sheet, contains('×12 (10:30)'));
     expect(sheet, matches(RegExp(r'<c r="H\d+" s="6"><v>12</v></c>'))); // participants as a number
     final dir = Platform.environment['REPORT_OUT'];
     if (dir != null) File('$dir/laporan.xlsx').writeAsBytesSync(bytes);
