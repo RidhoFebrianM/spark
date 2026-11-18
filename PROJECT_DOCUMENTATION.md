@@ -665,3 +665,7 @@ Migration `20261118000012_official_trip_pickup.sql` diterapkan ke Supabase produ
 ### Catatan rilis 2026-11-18 (2) — Beranda & form Dinas
 
 Tombol Pesan Mobil & Ajukan Dinas di hero Beranda (`dpl_3Q4tDzdyYTKx8Wb2ePQ8TJkJzLaq`). Lalu migration `20261118000013_official_trip_member_phone.sql` diterapkan ke production (`db push --remote` oleh pengguna) dan web di-deploy (`dpl_9QZvEKUXGdLSzEcioGvvr7Na7bKm`): tujuan & lokasi jemput berupa pilihan, nomor HP wajib per anggota. Dicek: `main.dart.js` live memuat daftar pelabuhan. Uji isi form sungguhan di production belum dilakukan.
+
+### Catatan rilis 2026-11-18 (3) — Nomor HP dinas
+
+Migration `20261118000014_official_trip_phone_filer_only.sql` diterapkan ke production (`db push --remote` oleh pengguna) dan web di-deploy (`dpl_2reBb66jUT8Uq6xWjB2jjF2J5Pj8`): nomor HP wajib hanya untuk pengaju. Dicek: `main.dart.js` live memuat label "Nomor HP (opsional)".
