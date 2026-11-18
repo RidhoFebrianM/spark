@@ -21,6 +21,9 @@ import '../vehicles/vehicles.dart';
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
 
+  /// Lets "Cek Ruang" in the quick menu scroll down to the availability panel.
+  static final _availabilityKey = GlobalKey();
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(currentProfileProvider).value;
@@ -28,6 +31,8 @@ class HomePage extends ConsumerWidget {
     final isApprover = roles.contains('approver') || roles.contains('super_admin');
     final isFacilityAdmin = roles.contains('facility_admin') || roles.contains('super_admin');
     final isSuperAdmin = roles.contains('super_admin');
+    // Employees get a shorter home (client request 2026-11-18): no next-meeting / timeline sections.
+    final isEmployee = !isApprover && !isFacilityAdmin;
     final bookings = ref.watch(myBookingsProvider);
     final pending = isApprover
         ? (ref.watch(pendingApprovalsProvider).value?.length ?? 0) +
@@ -64,22 +69,44 @@ class HomePage extends ConsumerWidget {
             const SizedBox(height: 14),
             enter(_Stats(bookings: bookings.value, now: now)),
             if (pending > 0) ...[const SizedBox(height: 12), enter(_AttentionBanner(count: pending))],
-            enter(const SectionTitle('Rapat berikutnya')),
-            enter(
-              AsyncSection(
-                value: bookings,
-                onRetry: () => ref.invalidate(myBookingsProvider),
-                builder: (_) => upcoming.isEmpty ? const _EmptyNext() : _NextMeeting(booking: upcoming.first),
+            if (!isEmployee) ...[
+              enter(const SectionTitle('Rapat berikutnya')),
+              enter(
+                AsyncSection(
+                  value: bookings,
+                  onRetry: () => ref.invalidate(myBookingsProvider),
+                  builder: (_) => upcoming.isEmpty ? const _EmptyNext() : _NextMeeting(booking: upcoming.first),
+                ),
               ),
-            ),
+            ],
             enter(const SectionTitle('Menu cepat')),
             enter(
               _QuickActions(
                 actions: [
                   _Action(Icons.calendar_month_outlined, 'Jadwal', PlnColors.success, () => context.go('/jadwal')),
                   _Action(Icons.history, 'Riwayat', PlnColors.navy, () => context.go('/pemesanan')),
-                  _Action(Icons.directions_car_outlined, 'Pesan Mobil', PlnColors.blue, () => context.push('/mobil')),
-                  _Action(Icons.luggage_outlined, 'Dinas', PlnColors.success, () => context.push('/dinas')),
+                  if (isEmployee) ...[
+                    _Action(
+                      Icons.event_available,
+                      'Cek Ruang',
+                      PlnColors.blue,
+                      () => Scrollable.ensureVisible(
+                        _availabilityKey.currentContext!,
+                        duration: const Duration(milliseconds: 400),
+                        curve: Curves.easeOut,
+                      ),
+                    ),
+                    // The car form's "Cek mobil tersedia" lists free cars without filling the rest of the form.
+                    _Action(
+                      Icons.directions_car_outlined,
+                      'Cek Mobil',
+                      PlnColors.success,
+                      () => context.push('/mobil/pesan'),
+                    ),
+                  ] else ...[
+                    _Action(Icons.directions_car_outlined, 'Pesan Mobil', PlnColors.blue, () => context.push('/mobil')),
+                    _Action(Icons.luggage_outlined, 'Dinas', PlnColors.success, () => context.push('/dinas')),
+                  ],
                   _Action(
                     Icons.notifications_outlined,
                     'Notifikasi',
@@ -139,19 +166,21 @@ class HomePage extends ConsumerWidget {
                 ],
               ),
             ),
-            // Always shown (empty state included) so the section never silently disappears.
-            enter(
-              SectionTitle(
-                'Jadwal terdekat',
-                trailing: TextButton(onPressed: () => context.go('/pemesanan'), child: const Text('Riwayat')),
+            if (!isEmployee) ...[
+              // Always shown (empty state included) so the section never silently disappears.
+              enter(
+                SectionTitle(
+                  'Jadwal terdekat',
+                  trailing: TextButton(onPressed: () => context.go('/pemesanan'), child: const Text('Riwayat')),
+                ),
               ),
-            ),
-            if (upcoming.length > 1)
-              for (final (k, b) in upcoming.skip(1).take(3).indexed)
-                enter(_TimelineItem(booking: b, last: k == math.min(3, upcoming.length - 1) - 1))
-            else if (bookings.hasValue)
-              enter(_TimelineEmpty(hasNext: upcoming.isNotEmpty)),
-            enter(const SectionTitle('Cek ketersediaan ruang')),
+              if (upcoming.length > 1)
+                for (final (k, b) in upcoming.skip(1).take(3).indexed)
+                  enter(_TimelineItem(booking: b, last: k == math.min(3, upcoming.length - 1) - 1))
+              else if (bookings.hasValue)
+                enter(_TimelineEmpty(hasNext: upcoming.isNotEmpty)),
+            ],
+            enter(SectionTitle('Cek ketersediaan ruang', key: _availabilityKey)),
             enter(const AvailabilityPanel()),
           ],
         ),
