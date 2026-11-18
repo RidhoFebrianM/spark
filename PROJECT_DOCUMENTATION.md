@@ -681,3 +681,7 @@ Web di-deploy (`dpl_ANCLxxxkFJAsBDoT1GLEiyfUzzMG`): akun pegawai (tanpa peran ad
 ### Catatan rilis 2026-11-18 (6) — Beranda pegawai ringkas
 
 Web di-deploy (`dpl_BdWjbZdcifGua1eM1de1QagSGdGR`): Beranda pegawai hanya tombol utama, statistik, dan cek ketersediaan mobil (menu cepat & cek ketersediaan ruang dihapus dari Beranda pegawai). Dicek: ukuran `main.dart.js` live sama dengan build.
+
+### Catatan rilis 2026-11-18 (7) — Beranda pegawai tanpa cek ketersediaan
+
+Web di-deploy (`dpl_4txBH6e4g9gYDWAyjUCDgDNhz9ZA`): Beranda pegawai hanya tombol utama dan statistik. Dicek: ukuran `main.dart.js` live sama dengan build.
