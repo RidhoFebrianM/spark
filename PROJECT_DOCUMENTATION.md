@@ -673,3 +673,7 @@ Migration `20261118000014_official_trip_phone_filer_only.sql` diterapkan ke prod
 ### Catatan rilis 2026-11-18 (4) — Laporan Dinas
 
 Web di-deploy (`dpl_4DahaAfgQozYJkYs6FsmssSWp2NZ`): menu Laporan Dinas untuk super admin (`/admin/laporan-dinas`). Tidak ada perubahan database. Dicek: `main.dart.js` live memuat halaman laporan.
+
+### Catatan rilis 2026-11-18 (5) — Beranda pegawai & data mobil
+
+Web di-deploy (`dpl_ANCLxxxkFJAsBDoT1GLEiyfUzzMG`): akun pegawai (tanpa peran admin) tidak lagi melihat "Rapat berikutnya" & "Jadwal terdekat"; menu cepat Pesan Mobil/Dinas diganti Cek Ruang (gulir ke panel ketersediaan) & Cek Mobil (`/mobil/pesan`). Tampilan admin tetap. Pengguna memasukkan 4 mobil ke production (Zenix BP 1487 JT; Avanza BP 1490/1491/1492 JT). Dicek: `main.dart.js` live memuat "Cek Mobil".
