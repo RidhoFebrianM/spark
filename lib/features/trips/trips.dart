@@ -135,6 +135,21 @@ class TripsRepository {
     return [for (final r in rows) OfficialTrip.fromJson(r)];
   });
 
+  static const reportLimit = 500;
+
+  /// Approved trips departing in [fromUtc, toUtc), for the admin report.
+  Future<List<OfficialTrip>> approvedBetween(DateTime fromUtc, DateTime toUtc) => _guard(() async {
+    final rows = await _client
+        .from('official_trips')
+        .select(_select)
+        .inFilter('status', ['confirmed', 'completed'])
+        .gte('start_at', fromUtc.toIso8601String())
+        .lt('start_at', toUtc.toIso8601String())
+        .order('start_at', ascending: true)
+        .limit(reportLimit);
+    return [for (final r in rows) OfficialTrip.fromJson(r)];
+  });
+
   Future<OfficialTrip> detail(String id) => _guard(() async {
     final row = await _client.from('official_trips').select(_select).eq('id', id).maybeSingle();
     if (row == null) throw const AppFailure('NOT_FOUND', 'Pengajuan dinas tidak ditemukan.');

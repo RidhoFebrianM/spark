@@ -129,6 +129,13 @@ class HomePage extends ConsumerWidget {
                       PlnColors.success,
                       () => context.push('/admin/laporan-mobil'),
                     ),
+                  if (isSuperAdmin)
+                    _Action(
+                      Icons.summarize_outlined,
+                      'Laporan Dinas',
+                      PlnColors.success,
+                      () => context.push('/admin/laporan-dinas'),
+                    ),
                 ],
               ),
             ),

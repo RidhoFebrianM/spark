@@ -68,6 +68,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       page('/admin/akun', (_) => const AccountsPage()),
       page('/admin/laporan', (_) => const UsageReportPage()),
       page('/admin/laporan-mobil', (_) => const CarUsageReportPage()),
+      page('/admin/laporan-dinas', (_) => const TripReportPage()),
       // '/mobil/pesan' before '/mobil/:id' so it is not read as an id.
       page('/mobil', (_) => const VehicleBookingsPage()),
       page('/mobil/pesan', (_) => const VehicleBookingFormPage()),

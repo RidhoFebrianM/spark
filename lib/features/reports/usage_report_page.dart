@@ -10,6 +10,8 @@ import '../../core/jakarta_time.dart';
 import '../../core/widgets.dart';
 import '../bookings/data/bookings_repository.dart';
 import '../bookings/domain/booking.dart';
+import '../trips/trip_pages.dart' show TripTile;
+import '../trips/trips.dart';
 import '../vehicles/vehicles.dart';
 import 'report_export.dart';
 
@@ -672,6 +674,207 @@ class _CarReport extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// "Budi (Operator, 0812…)" per member, for report cells.
+String tripMembersText(OfficialTrip t) => [
+  for (final m in t.members)
+    [m.position, m.phone].nonNulls.isEmpty
+        ? m.fullName
+        : '${m.fullName} (${[m.position, m.phone].nonNulls.join(', ')})',
+].join('; ');
+
+String _pickupText(OfficialTrip t) => t.pickupLocation == null ? '-' : '${t.pickupLocation} (${fmtTime(t.startAt)})';
+
+String tripCsv(List<OfficialTrip> trips) {
+  final f = DateFormat('yyyy-MM-dd HH:mm');
+  final rows = [
+    ['Kode', 'Berangkat', 'Kembali', 'Tujuan', 'Keperluan', 'Pengaju', 'Jumlah orang', 'Anggota', 'Penjemputan'],
+    for (final t in trips)
+      [
+        t.code,
+        f.format(utcToJakarta(t.startAt)),
+        f.format(utcToJakarta(t.endAt)),
+        t.destination,
+        t.purpose,
+        t.organizerName ?? '-',
+        '${t.members.length}',
+        tripMembersText(t),
+        _pickupText(t),
+      ],
+  ];
+  return rows.map((r) => r.map(_csvCell).join(',')).join('\r\n');
+}
+
+/// PDF / Excel content: summary, recap per destination, one row per trip.
+Report tripReport(List<OfficialTrip> trips, String period) {
+  final f = DateFormat('d MMM y HH:mm', 'id');
+  final byDest = <String, List<OfficialTrip>>{};
+  for (final t in trips) {
+    byDest.putIfAbsent(t.destination, () => []).add(t);
+  }
+  final people = trips.fold(0, (sum, t) => sum + t.members.length);
+  return Report(
+    title: 'Laporan Perjalanan Dinas',
+    period: period,
+    summary: [('Dinas', '${trips.length}'), ('Orang', '$people'), ('Tujuan', '${byDest.length}')],
+    tables: [
+      ReportTable(
+        'Rekap per tujuan',
+        ['No', 'Tujuan', 'Jumlah dinas', 'Jumlah orang'],
+        [
+          for (final (i, e) in byDest.entries.indexed)
+            ['${i + 1}', e.key, '${e.value.length}', '${e.value.fold(0, (sum, t) => sum + t.members.length)}'],
+        ],
+        widths: [5, 35, 14, 14],
+        center: {0, 2, 3},
+      ),
+      ReportTable(
+        'Rincian dinas',
+        [
+          'No',
+          'Berangkat (WIB)',
+          'Kembali (WIB)',
+          'Tujuan',
+          'Keperluan',
+          'Pengaju',
+          'Orang',
+          'Anggota',
+          'Penjemputan',
+          'Kode',
+        ],
+        [
+          for (final (i, t) in trips.indexed)
+            [
+              '${i + 1}',
+              f.format(utcToJakarta(t.startAt)),
+              f.format(utcToJakarta(t.endAt)),
+              t.destination,
+              t.purpose,
+              t.organizerName ?? '-',
+              '${t.members.length}',
+              tripMembersText(t),
+              _pickupText(t),
+              t.code,
+            ],
+        ],
+        widths: [5, 17, 17, 22, 25, 18, 7, 45, 24, 19],
+        center: {0, 1, 2, 6, 9},
+      ),
+    ],
+  );
+}
+
+final tripReportProvider = FutureProvider.autoDispose.family<List<OfficialTrip>, (DateTime, DateTime)>(
+  (ref, period) => ref
+      .watch(tripsRepositoryProvider)
+      .approvedBetween(jakartaToUtc(period.$1, 0, 0), jakartaToUtc(period.$2.add(const Duration(days: 1)), 0, 0)),
+);
+
+/// Super admin: approved business trips in a chosen period, with members and pickup.
+class TripReportPage extends ConsumerStatefulWidget {
+  const TripReportPage({super.key});
+
+  @override
+  ConsumerState<TripReportPage> createState() => _TripReportPageState();
+}
+
+class _TripReportPageState extends ConsumerState<TripReportPage> {
+  late (DateTime, DateTime) _period = () {
+    final t = todayInJakarta();
+    return (DateTime(t.year, t.month), DateTime(t.year, t.month + 1, 0)); // this month
+  }();
+
+  Future<void> _pickPeriod() async {
+    final picked = await showDateRangePicker(
+      context: context,
+      firstDate: DateTime(2026),
+      lastDate: DateTime(todayInJakarta().year + 1, 12, 31),
+      initialDateRange: DateTimeRange(start: _period.$1, end: _period.$2),
+      helpText: 'Pilih periode laporan',
+    );
+    if (picked != null) setState(() => _period = (picked.start, picked.end));
+  }
+
+  String get _periodLabel {
+    final f = DateFormat('d MMM y', 'id');
+    return '${f.format(_period.$1)} – ${f.format(_period.$2)}';
+  }
+
+  void _download(List<OfficialTrip> trips, String format) {
+    final d = DateFormat('yyyyMMdd');
+    exportReport(
+      context,
+      format,
+      'laporan-dinas_${d.format(_period.$1)}-${d.format(_period.$2)}',
+      tripReport(trips, _periodLabel),
+      tripCsv(trips),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final report = ref.watch(tripReportProvider(_period));
+    final trips = report.value;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Laporan Perjalanan Dinas'),
+        actions: [
+          DownloadMenu(onSelected: trips == null || trips.isEmpty ? null : (f) => _download(trips, f)),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () => ref.refresh(tripReportProvider(_period).future).then((_) {}, onError: (_) {}),
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.date_range_outlined),
+                title: Text(_periodLabel),
+                subtitle: const Text('Dinas yang disetujui, menurut tanggal berangkat'),
+                trailing: const Icon(Icons.edit_calendar_outlined),
+                onTap: _pickPeriod,
+              ),
+            ),
+            AsyncSection(
+              value: report,
+              onRetry: () => ref.invalidate(tripReportProvider(_period)),
+              builder: (list) => list.isEmpty
+                  ? const MessageView(
+                      icon: Icons.luggage_outlined,
+                      text: 'Tidak ada perjalanan dinas pada periode ini.',
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            _Stat(label: 'Dinas', value: '${list.length}'),
+                            _Stat(label: 'Orang', value: '${list.fold(0, (sum, t) => sum + t.members.length)}'),
+                            _Stat(label: 'Tujuan', value: '${{for (final t in list) t.destination}.length}'),
+                          ],
+                        ),
+                        if (list.length >= TripsRepository.reportLimit)
+                          const Padding(
+                            padding: EdgeInsets.only(top: 8),
+                            child: Text(
+                              'Data dibatasi ${TripsRepository.reportLimit} dinas pertama; persempit periode untuk laporan lengkap.',
+                              style: TextStyle(color: PlnColors.warning),
+                            ),
+                          ),
+                        const SectionTitle('Rincian dinas'),
+                        for (final t in list) TripTile(trip: t, showOrganizer: true),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
