@@ -81,13 +81,17 @@ begin
   perform test.as_postgres();
   perform test.pass('D02 official trip pickup');
 
-  -- D03 every member must give a phone number; spaces/dashes are stripped
+  -- D03 the filer must give a phone number; other members may leave it out; spaces/dashes are stripped
   perform test.as_user('emp1');
-  perform test.expect_error($q$select test.dinas('[{"full_name": "Budi", "phone": ""}]')$q$, '^VALIDATION');
+  perform test.expect_error(format('select public.create_official_trip(%L, %L, %L, %L, %L)', 'Inspeksi', 'PLTU',
+    test.at(3, '07:00'), test.at(4, '17:00'), jsonb_build_array(jsonb_build_object('profile_id', test.u('emp1')))),
+    '^VALIDATION');
   perform test.expect_error($q$select test.dinas('[{"full_name": "Budi", "phone": "08abc"}]')$q$, '^VALIDATION');
   perform test.expect_error($q$select test.dinas('[{"full_name": "Budi", "phone": "0812"}]')$q$, '^VALIDATION');
-  a := test.dinas('[{"full_name": "Budi", "phone": "+62 812-3456-7890"}]');
-  assert (select phone from public.official_trip_members where trip_id = a) = '+6281234567890', 'phone normalized';
+  a := test.dinas(format('[{"profile_id": "%s", "phone": "+62 812-3456-7890"}, {"full_name": "Budi", "phone": ""}]',
+    test.u('emp1'))::jsonb);
+  assert (select array_agg(phone order by sort_order) from public.official_trip_members where trip_id = a)
+         = array['+6281234567890', null], 'filer phone normalized, member phone optional';
   perform test.as_postgres();
   perform test.pass('D03 official trip member phone');
 end $$;

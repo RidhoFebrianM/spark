@@ -146,8 +146,10 @@ class _TripFormPageState extends ConsumerState<TripFormPage> {
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
     if (_members.isEmpty) return showSnack(context, 'Tambahkan minimal satu anggota dinas.');
-    final noPhone = _members.where((m) => (m.phone ?? '').isEmpty).firstOrNull;
-    if (noPhone != null) return showSnack(context, 'Isi nomor HP ${noPhone.fullName} (ketuk namanya).');
+    final uid = ref.read(authRepositoryProvider).userId;
+    if (_members.any((m) => m.profileId == uid && m.phone == null)) {
+      return showSnack(context, 'Isi nomor HP Anda dulu (ketuk nama Anda).');
+    }
     if (!_endUtc.isAfter(_startUtc)) return showSnack(context, 'Waktu kembali harus setelah waktu berangkat.');
     setState(() => _busy = true);
     try {
@@ -288,9 +290,10 @@ class _TripFormPageState extends ConsumerState<TripFormPage> {
                 subtitle: Text(
                   [
                     if (m.position != null) m.position!,
-                    m.phone ?? 'Nomor HP belum diisi, ketuk untuk mengisi',
+                    if (m.phone != null) m.phone!,
+                    if (m.phone == null && m.profileId != null) 'Nomor HP Anda wajib diisi, ketuk untuk mengisi',
                   ].join(' · '),
-                  style: m.phone == null ? const TextStyle(color: PlnColors.red) : null,
+                  style: m.phone == null && m.profileId != null ? const TextStyle(color: PlnColors.red) : null,
                 ),
                 trailing: IconButton(
                   tooltip: 'Hapus anggota',
@@ -372,10 +375,16 @@ class _NameDialogState extends State<_NameDialog> {
             controller: _phone,
             autofocus: widget.initial != null,
             keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(labelText: 'Nomor HP *', hintText: '08xxxxxxxxxx'),
-            validator: (v) => RegExp(r'^\+?[0-9]{8,15}$').hasMatch(normalizePhone(v ?? ''))
-                ? null
-                : 'Nomor HP tidak valid (8–15 angka).',
+            // Only the filer (the one account member) must give a number.
+            decoration: InputDecoration(
+              labelText: widget.initial?.profileId != null ? 'Nomor HP *' : 'Nomor HP (opsional)',
+              hintText: '08xxxxxxxxxx',
+            ),
+            validator: (v) {
+              final p = normalizePhone(v ?? '');
+              if (p.isEmpty) return widget.initial?.profileId != null ? 'Nomor HP Anda wajib diisi.' : null;
+              return RegExp(r'^\+?[0-9]{8,15}$').hasMatch(p) ? null : 'Nomor HP tidak valid (8–15 angka).';
+            },
           ),
         ],
       ),
@@ -392,7 +401,7 @@ class _NameDialogState extends State<_NameDialog> {
               profileId: widget.initial?.profileId,
               fullName: _name.text.trim(),
               position: pos.isEmpty ? null : pos,
-              phone: normalizePhone(_phone.text),
+              phone: normalizePhone(_phone.text).isEmpty ? null : normalizePhone(_phone.text),
             ),
           );
         },

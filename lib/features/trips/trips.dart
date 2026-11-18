@@ -22,7 +22,7 @@ class TripMember {
   final String fullName;
   final String? position;
 
-  /// Required for new trips (server checks it); null on trips filed before 2026-11-18.
+  /// Required only for the filer's own row (server checks it); optional for everyone else.
   final String? phone;
 
   Map<String, dynamic> toJson() => {
