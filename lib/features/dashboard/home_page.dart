@@ -30,7 +30,7 @@ class HomePage extends ConsumerWidget {
     final isFacilityAdmin = roles.contains('facility_admin') || roles.contains('super_admin');
     final isSuperAdmin = roles.contains('super_admin');
     // Employees get a shorter home (client request 2026-11-18): no next meeting, quick menu or timeline;
-    // room and car availability instead.
+    // car availability instead (room availability is in the booking wizard).
     final isEmployee = !isApprover && !isFacilityAdmin;
     final bookings = ref.watch(myBookingsProvider);
     final pending = isApprover
@@ -160,9 +160,10 @@ class HomePage extends ConsumerWidget {
               else if (bookings.hasValue)
                 enter(_TimelineEmpty(hasNext: upcoming.isNotEmpty)),
             ],
-            enter(const SectionTitle('Cek ketersediaan ruang')),
-            enter(const AvailabilityPanel()),
-            if (isEmployee) ...[
+            if (!isEmployee) ...[
+              enter(const SectionTitle('Cek ketersediaan ruang')),
+              enter(const AvailabilityPanel()),
+            ] else ...[
               enter(const SectionTitle('Cek ketersediaan mobil')),
               enter(const CarAvailabilityPanel()),
             ],
