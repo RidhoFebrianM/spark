@@ -59,7 +59,7 @@ Tujuan: karyawan bisa melihat ketersediaan ruangan, mengajukan pemesanan beserta
 
 **Karyawan (`employee`)**
 - Login dengan email + kata sandi (tidak ada pendaftaran mandiri).
-- **Beranda**: rapat berikutnya, statistik (hari ini / mendatang / menunggu), menu cepat, dan cek ketersediaan ruangan. Akun pegawai (tanpa peran admin) versi ringkas: tanpa rapat berikutnya, menu cepat, jadwal terdekat & cek ketersediaan ruang; berisi cek ketersediaan mobil (`CarAvailabilityPanel`).
+- **Beranda**: rapat berikutnya, statistik (hari ini / mendatang / menunggu), menu cepat, dan cek ketersediaan ruangan. Akun pegawai (tanpa peran admin) versi ringkas: hanya tombol utama (Pesan Ruang/Mobil/Ajukan Dinas) dan statistik; tanpa rapat berikutnya, menu cepat, jadwal terdekat, dan cek ketersediaan.
 - **Jadwal**: timeline harian per ruangan. Pemesanan orang lain hanya tampil sebagai "terisi", tanpa judul.
 - **Pesan Ruang**: formulir 8 langkah (informasi rapat → peserta & metode → pilih ruangan → pengaturan tempat → multimedia → konsumsi (maksimal 2 kali penyajian) → penjemputan tamu → review & kirim).
 - **Pemesanan**: daftar aktif dan riwayat; detail; batalkan; ubah jadwal (ruangan sama).

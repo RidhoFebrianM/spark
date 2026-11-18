@@ -15,7 +15,6 @@ import '../notifications/push.dart';
 import '../bookings/domain/booking.dart';
 import '../rooms/presentation/availability_page.dart';
 import '../trips/trips.dart';
-import '../vehicles/vehicle_pages.dart' show CarAvailabilityPanel;
 import '../vehicles/vehicles.dart';
 
 /// Beranda (PRD 4.2, 8.3): main action first, then what needs attention, then availability.
@@ -29,8 +28,7 @@ class HomePage extends ConsumerWidget {
     final isApprover = roles.contains('approver') || roles.contains('super_admin');
     final isFacilityAdmin = roles.contains('facility_admin') || roles.contains('super_admin');
     final isSuperAdmin = roles.contains('super_admin');
-    // Employees get a shorter home (client request 2026-11-18): no next meeting, quick menu or timeline;
-    // car availability instead (room availability is in the booking wizard).
+    // Employees get a short home (client request 2026-11-18): only the booking buttons and stats.
     final isEmployee = !isApprover && !isFacilityAdmin;
     final bookings = ref.watch(myBookingsProvider);
     final pending = isApprover
@@ -160,13 +158,7 @@ class HomePage extends ConsumerWidget {
               else if (bookings.hasValue)
                 enter(_TimelineEmpty(hasNext: upcoming.isNotEmpty)),
             ],
-            if (!isEmployee) ...[
-              enter(const SectionTitle('Cek ketersediaan ruang')),
-              enter(const AvailabilityPanel()),
-            ] else ...[
-              enter(const SectionTitle('Cek ketersediaan mobil')),
-              enter(const CarAvailabilityPanel()),
-            ],
+            if (!isEmployee) ...[enter(const SectionTitle('Cek ketersediaan ruang')), enter(const AvailabilityPanel())],
           ],
         ),
       ),
