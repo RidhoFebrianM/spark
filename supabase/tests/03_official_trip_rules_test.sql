@@ -5,7 +5,10 @@
 create function test.dinas(p_members jsonb, p_days int default 3) returns uuid language sql as $$
   select id from public.create_official_trip(
     p_purpose => 'Inspeksi unit', p_destination => 'PLTU Tanjung Balai Karimun',
-    p_start_at => test.at(p_days, '07:00'), p_end_at => test.at(p_days + 2, '17:00'), p_members => p_members)
+    p_start_at => test.at(p_days, '07:00'), p_end_at => test.at(p_days + 2, '17:00'),
+    -- Members without a phone get a valid one, so older cases test their own rule only.
+    p_members => (select jsonb_agg(case when e ? 'phone' then e else e || '{"phone": "081234567890"}' end)
+                  from jsonb_array_elements(p_members) e))
 $$;
 
 -- D01 one form for the whole group: members see it, get notified, approval flow, RLS
@@ -70,11 +73,21 @@ begin
   -- D02 pickup location: stored trimmed; blank means no pickup
   perform test.as_user('emp1');
   a := (public.create_official_trip('Inspeksi', 'PLTU', test.at(3, '07:00'), test.at(4, '17:00'),
-        '[{"full_name": "Budi"}]', null, ' Lobi UBP Kepri ')).id;
+        '[{"full_name": "Budi", "phone": "0812345678"}]', null, ' Lobi UBP Kepri ')).id;
   assert (select pickup_location from public.official_trips where id = a) = 'Lobi UBP Kepri', 'pickup trimmed';
   a := (public.create_official_trip('Inspeksi', 'PLTU', test.at(3, '07:00'), test.at(4, '17:00'),
-        '[{"full_name": "Budi"}]', null, '  ')).id;
+        '[{"full_name": "Budi", "phone": "0812345678"}]', null, '  ')).id;
   assert (select pickup_location from public.official_trips where id = a) is null, 'blank pickup = none';
   perform test.as_postgres();
   perform test.pass('D02 official trip pickup');
+
+  -- D03 every member must give a phone number; spaces/dashes are stripped
+  perform test.as_user('emp1');
+  perform test.expect_error($q$select test.dinas('[{"full_name": "Budi", "phone": ""}]')$q$, '^VALIDATION');
+  perform test.expect_error($q$select test.dinas('[{"full_name": "Budi", "phone": "08abc"}]')$q$, '^VALIDATION');
+  perform test.expect_error($q$select test.dinas('[{"full_name": "Budi", "phone": "0812"}]')$q$, '^VALIDATION');
+  a := test.dinas('[{"full_name": "Budi", "phone": "+62 812-3456-7890"}]');
+  assert (select phone from public.official_trip_members where trip_id = a) = '+6281234567890', 'phone normalized';
+  perform test.as_postgres();
+  perform test.pass('D03 official trip member phone');
 end $$;

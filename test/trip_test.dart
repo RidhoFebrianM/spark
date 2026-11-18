@@ -37,6 +37,16 @@ void main() {
   });
 
   test('TripMember.toJson trims the typed name', () {
-    expect(const TripMember(fullName: ' Andi ').toJson(), {'profile_id': null, 'full_name': 'Andi', 'position': null});
+    expect(const TripMember(fullName: ' Andi ').toJson(), {
+      'profile_id': null,
+      'full_name': 'Andi',
+      'position': null,
+      'phone': null,
+    });
+  });
+
+  test('normalizePhone strips separators like the server', () {
+    expect(normalizePhone('+62 812-3456.7890'), '+6281234567890');
+    expect(normalizePhone('(0812) 3456 789'), '08123456789');
   });
 }

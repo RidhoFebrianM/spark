@@ -112,16 +112,17 @@ class TripFormPage extends ConsumerStatefulWidget {
 class _TripFormPageState extends ConsumerState<TripFormPage> {
   final _form = GlobalKey<FormState>();
   final _purpose = TextEditingController();
-  final _destination = TextEditingController();
   final _notes = TextEditingController();
-  final _pickup = TextEditingController();
+  String? _destination, _pickup;
   bool _needPickup = false;
   late DateTime _startDay = todayInJakarta().add(const Duration(days: 1)), _endDay = _startDay;
   TimeOfDay _startTime = const TimeOfDay(hour: 7, minute: 0), _endTime = const TimeOfDay(hour: 17, minute: 0);
   final _members = <TripMember>[];
   bool _busy = false;
 
+  // shortcut: fixed lists in the app; move to a DB table if admins need to edit them.
   static const _destinations = ['PLTU Tanjung Balai Karimun', 'UBP Kepri'];
+  static const _harbors = ['Pelabuhan Tanjung Balai Karimun', 'Pelabuhan Sri Bintan Pura', 'Pelabuhan Tanjung Uban'];
 
   DateTime get _startUtc => jakartaToUtc(_startDay, _startTime.hour, _startTime.minute);
   DateTime get _endUtc => jakartaToUtc(_endDay, _endTime.hour, _endTime.minute);
@@ -136,7 +137,7 @@ class _TripFormPageState extends ConsumerState<TripFormPage> {
 
   @override
   void dispose() {
-    for (final c in [_purpose, _destination, _notes, _pickup]) {
+    for (final c in [_purpose, _notes]) {
       c.dispose();
     }
     super.dispose();
@@ -145,6 +146,8 @@ class _TripFormPageState extends ConsumerState<TripFormPage> {
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
     if (_members.isEmpty) return showSnack(context, 'Tambahkan minimal satu anggota dinas.');
+    final noPhone = _members.where((m) => (m.phone ?? '').isEmpty).firstOrNull;
+    if (noPhone != null) return showSnack(context, 'Isi nomor HP ${noPhone.fullName} (ketuk namanya).');
     if (!_endUtc.isAfter(_startUtc)) return showSnack(context, 'Waktu kembali harus setelah waktu berangkat.');
     setState(() => _busy = true);
     try {
@@ -152,12 +155,12 @@ class _TripFormPageState extends ConsumerState<TripFormPage> {
           .read(tripsRepositoryProvider)
           .create(
             purpose: _purpose.text,
-            destination: _destination.text,
+            destination: _destination!,
             startUtc: _startUtc,
             endUtc: _endUtc,
             members: _members,
             notes: _notes.text,
-            pickupLocation: _needPickup ? _pickup.text : null,
+            pickupLocation: _needPickup ? _pickup : null,
           );
       invalidateTrips(ref);
       if (mounted) context.pushReplacement('/dinas/$id');
@@ -187,9 +190,13 @@ class _TripFormPageState extends ConsumerState<TripFormPage> {
     if (picked != null) setState(() => start ? _startTime = picked : _endTime = picked);
   }
 
-  Future<void> _addByName() async {
-    final m = await showDialog<TripMember>(context: context, builder: (_) => const _NameDialog());
-    if (m != null) setState(() => _members.add(m));
+  /// Adds a member, or edits member [index] (e.g. to fill the filer's own phone number).
+  Future<void> _editMember([int? index]) async {
+    final m = await showDialog<TripMember>(
+      context: context,
+      builder: (_) => _NameDialog(initial: index == null ? null : _members[index]),
+    );
+    if (m != null) setState(() => index == null ? _members.add(m) : _members[index] = m);
   }
 
   Widget _when(String label, bool start) {
@@ -241,18 +248,12 @@ class _TripFormPageState extends ConsumerState<TripFormPage> {
             maxLength: 200,
             validator: (v) => (v ?? '').trim().isEmpty ? 'Keperluan wajib diisi.' : null,
           ),
-          TextFormField(
-            controller: _destination,
+          DropdownButtonFormField<String>(
+            initialValue: _destination,
             decoration: const InputDecoration(labelText: 'Tujuan *', prefixIcon: Icon(Icons.place_outlined)),
-            maxLength: 200,
-            validator: (v) => (v ?? '').trim().isEmpty ? 'Tujuan wajib diisi.' : null,
-          ),
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final d in _destinations)
-                ActionChip(label: Text(d), onPressed: () => setState(() => _destination.text = d)),
-            ],
+            items: [for (final d in _destinations) DropdownMenuItem(value: d, child: Text(d))],
+            onChanged: (v) => setState(() => _destination = v),
+            validator: (v) => v == null ? 'Pilih tujuan.' : null,
           ),
           const SizedBox(height: 8),
           _when('Berangkat', true),
@@ -266,22 +267,31 @@ class _TripFormPageState extends ConsumerState<TripFormPage> {
             onChanged: (v) => setState(() => _needPickup = v),
           ),
           if (_needPickup)
-            TextFormField(
-              controller: _pickup,
+            DropdownButtonFormField<String>(
+              initialValue: _pickup,
               decoration: const InputDecoration(
                 labelText: 'Lokasi penjemputan *',
                 prefixIcon: Icon(Icons.hail_outlined),
               ),
-              maxLength: 200,
-              validator: (v) => (v ?? '').trim().isEmpty ? 'Lokasi penjemputan wajib diisi.' : null,
+              isExpanded: true,
+              items: [for (final h in _harbors) DropdownMenuItem(value: h, child: Text(h))],
+              onChanged: (v) => setState(() => _pickup = v),
+              validator: (v) => v == null ? 'Pilih lokasi penjemputan.' : null,
             ),
           SectionTitle('Anggota dinas (${_members.length} orang)'),
           for (final (i, m) in _members.indexed)
             Card(
               child: ListTile(
                 leading: CircleAvatar(child: Text('${i + 1}')),
+                onTap: () => _editMember(i),
                 title: Text(m.fullName, style: const TextStyle(fontWeight: FontWeight.w600)),
-                subtitle: m.position == null ? null : Text(m.position!),
+                subtitle: Text(
+                  [
+                    if (m.position != null) m.position!,
+                    m.phone ?? 'Nomor HP belum diisi, ketuk untuk mengisi',
+                  ].join(' · '),
+                  style: m.phone == null ? const TextStyle(color: PlnColors.red) : null,
+                ),
                 trailing: IconButton(
                   tooltip: 'Hapus anggota',
                   icon: const Icon(Icons.close),
@@ -290,7 +300,7 @@ class _TripFormPageState extends ConsumerState<TripFormPage> {
               ),
             ),
           OutlinedButton.icon(
-            onPressed: _addByName,
+            onPressed: _editMember,
             icon: const Icon(Icons.person_add_alt),
             label: const Text('Tambah anggota'),
           ),
@@ -314,7 +324,9 @@ class _TripFormPageState extends ConsumerState<TripFormPage> {
 
 /// Members are typed in by the filer; not everyone has a SPARK account.
 class _NameDialog extends StatefulWidget {
-  const _NameDialog();
+  const _NameDialog({this.initial});
+
+  final TripMember? initial;
 
   @override
   State<_NameDialog> createState() => _NameDialogState();
@@ -322,19 +334,21 @@ class _NameDialog extends StatefulWidget {
 
 class _NameDialogState extends State<_NameDialog> {
   final _form = GlobalKey<FormState>();
-  final _name = TextEditingController();
-  final _position = TextEditingController();
+  late final _name = TextEditingController(text: widget.initial?.fullName);
+  late final _position = TextEditingController(text: widget.initial?.position);
+  late final _phone = TextEditingController(text: widget.initial?.phone);
 
   @override
   void dispose() {
     _name.dispose();
     _position.dispose();
+    _phone.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Tambah anggota'),
+    title: Text(widget.initial == null ? 'Tambah anggota' : 'Ubah anggota'),
     content: Form(
       key: _form,
       child: Column(
@@ -343,7 +357,9 @@ class _NameDialogState extends State<_NameDialog> {
         children: [
           TextFormField(
             controller: _name,
-            autofocus: true,
+            // An account member's name comes from their profile on the server, so it isn't editable.
+            enabled: widget.initial?.profileId == null,
+            autofocus: widget.initial == null,
             decoration: const InputDecoration(labelText: 'Nama lengkap *'),
             textCapitalization: TextCapitalization.words,
             validator: (v) => (v ?? '').trim().isEmpty ? 'Nama wajib diisi.' : null,
@@ -351,6 +367,15 @@ class _NameDialogState extends State<_NameDialog> {
           TextFormField(
             controller: _position,
             decoration: const InputDecoration(labelText: 'Jabatan / unit (opsional)'),
+          ),
+          TextFormField(
+            controller: _phone,
+            autofocus: widget.initial != null,
+            keyboardType: TextInputType.phone,
+            decoration: const InputDecoration(labelText: 'Nomor HP *', hintText: '08xxxxxxxxxx'),
+            validator: (v) => RegExp(r'^\+?[0-9]{8,15}$').hasMatch(normalizePhone(v ?? ''))
+                ? null
+                : 'Nomor HP tidak valid (8–15 angka).',
           ),
         ],
       ),
@@ -361,9 +386,17 @@ class _NameDialogState extends State<_NameDialog> {
         onPressed: () {
           if (!_form.currentState!.validate()) return;
           final pos = _position.text.trim();
-          Navigator.pop(context, TripMember(fullName: _name.text.trim(), position: pos.isEmpty ? null : pos));
+          Navigator.pop(
+            context,
+            TripMember(
+              profileId: widget.initial?.profileId,
+              fullName: _name.text.trim(),
+              position: pos.isEmpty ? null : pos,
+              phone: normalizePhone(_phone.text),
+            ),
+          );
         },
-        child: const Text('Tambah'),
+        child: Text(widget.initial == null ? 'Tambah' : 'Simpan'),
       ),
     ],
   );
@@ -443,7 +476,9 @@ class _TripDetailPageState extends ConsumerState<TripDetailPage> {
             contentPadding: EdgeInsets.zero,
             leading: CircleAvatar(radius: 14, child: Text('${i + 1}', style: const TextStyle(fontSize: 12))),
             title: Text(m.fullName),
-            subtitle: m.position == null ? null : Text(m.position!),
+            subtitle: m.position == null && m.phone == null
+                ? null
+                : Text([if (m.position != null) m.position!, if (m.phone != null) m.phone!].join(' · ')),
           ),
         const SizedBox(height: 16),
         if (canDecide)

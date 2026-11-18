@@ -6,19 +6,31 @@ import '../auth/data/auth_repository.dart';
 import '../bookings/domain/booking.dart' show BookingStatus;
 
 /// One person in a trip group: typed in by the filer; [profileId] is set only for the filer themself.
+/// Same cleanup the server does: drop spaces, dots, dashes and brackets.
+String normalizePhone(String raw) => raw.replaceAll(RegExp(r'[\s.()-]'), '');
+
 class TripMember {
-  const TripMember({this.profileId, required this.fullName, this.position});
+  const TripMember({this.profileId, required this.fullName, this.position, this.phone});
 
   TripMember.fromJson(Map<String, dynamic> j)
     : profileId = j['profile_id'] as String?,
       fullName = j['full_name'] as String,
-      position = j['position'] as String?;
+      position = j['position'] as String?,
+      phone = j['phone'] as String?;
 
   final String? profileId;
   final String fullName;
   final String? position;
 
-  Map<String, dynamic> toJson() => {'profile_id': profileId, 'full_name': fullName.trim(), 'position': position};
+  /// Required for new trips (server checks it); null on trips filed before 2026-11-18.
+  final String? phone;
+
+  Map<String, dynamic> toJson() => {
+    'profile_id': profileId,
+    'full_name': fullName.trim(),
+    'position': position,
+    'phone': phone,
+  };
 }
 
 class OfficialTrip {
@@ -88,7 +100,7 @@ class TripsRepository {
 
   static const _select =
       '*, organizer:profiles!official_trips_organizer_id_fkey(full_name), '
-      'members:official_trip_members(profile_id, full_name, position, sort_order)';
+      'members:official_trip_members(profile_id, full_name, position, phone, sort_order)';
 
   Future<T> _guard<T>(Future<T> Function() run) async {
     try {
