@@ -246,28 +246,18 @@ class _Hero extends StatelessWidget {
                   Text(department!, style: TextStyle(color: Colors.white.withValues(alpha: 0.75))),
                 ],
                 const SizedBox(height: 18),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: PlnColors.yellow,
-                      foregroundColor: PlnColors.navy,
-                      minimumSize: const Size(64, 52),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                Row(
+                  spacing: 8,
+                  children: [
+                    _HeroButton(
+                      Icons.meeting_room_outlined,
+                      'Pesan Ruang',
+                      () => context.push('/pesan'),
+                      primary: true,
                     ),
-                    onPressed: () => context.push('/pesan'),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.add_circle_outline),
-                        SizedBox(width: 8),
-                        Text('Pesan Ruang'),
-                        Spacer(),
-                        Icon(Icons.arrow_forward_rounded),
-                      ],
-                    ),
-                  ),
+                    _HeroButton(Icons.directions_car_outlined, 'Pesan Mobil', () => context.push('/mobil/pesan')),
+                    _HeroButton(Icons.luggage_outlined, 'Ajukan Dinas', () => context.push('/dinas/ajukan')),
+                  ],
                 ),
               ],
             ),
@@ -276,6 +266,38 @@ class _Hero extends StatelessWidget {
       ),
     );
   }
+}
+
+/// One of the hero's three booking shortcuts; room booking stays the yellow primary.
+class _HeroButton extends StatelessWidget {
+  const _HeroButton(this.icon, this.label, this.onTap, {this.primary = false});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool primary;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: FilledButton(
+      style: FilledButton.styleFrom(
+        backgroundColor: primary ? PlnColors.yellow : Colors.white.withValues(alpha: 0.16),
+        foregroundColor: primary ? PlnColors.navy : Colors.white,
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        textStyle: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+      ),
+      onPressed: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 6,
+        children: [
+          Icon(icon, size: 26),
+          Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ],
+      ),
+    ),
+  );
 }
 
 ////----/////
