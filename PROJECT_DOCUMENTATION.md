@@ -669,3 +669,7 @@ Tombol Pesan Mobil & Ajukan Dinas di hero Beranda (`dpl_3Q4tDzdyYTKx8Wb2ePQ8TJkJ
 ### Catatan rilis 2026-11-18 (3) — Nomor HP dinas
 
 Migration `20261118000014_official_trip_phone_filer_only.sql` diterapkan ke production (`db push --remote` oleh pengguna) dan web di-deploy (`dpl_2reBb66jUT8Uq6xWjB2jjF2J5Pj8`): nomor HP wajib hanya untuk pengaju. Dicek: `main.dart.js` live memuat label "Nomor HP (opsional)".
+
+### Catatan rilis 2026-11-18 (4) — Laporan Dinas
+
+Web di-deploy (`dpl_4DahaAfgQozYJkYs6FsmssSWp2NZ`): menu Laporan Dinas untuk super admin (`/admin/laporan-dinas`). Tidak ada perubahan database. Dicek: `main.dart.js` live memuat halaman laporan.
