@@ -15,14 +15,12 @@ import '../notifications/push.dart';
 import '../bookings/domain/booking.dart';
 import '../rooms/presentation/availability_page.dart';
 import '../trips/trips.dart';
+import '../vehicles/vehicle_pages.dart' show CarAvailabilityPanel;
 import '../vehicles/vehicles.dart';
 
 /// Beranda (PRD 4.2, 8.3): main action first, then what needs attention, then availability.
 class HomePage extends ConsumerWidget {
   const HomePage({super.key});
-
-  /// Lets "Cek Ruang" in the quick menu scroll down to the availability panel.
-  static final _availabilityKey = GlobalKey();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -31,7 +29,8 @@ class HomePage extends ConsumerWidget {
     final isApprover = roles.contains('approver') || roles.contains('super_admin');
     final isFacilityAdmin = roles.contains('facility_admin') || roles.contains('super_admin');
     final isSuperAdmin = roles.contains('super_admin');
-    // Employees get a shorter home (client request 2026-11-18): no next-meeting / timeline sections.
+    // Employees get a shorter home (client request 2026-11-18): no next meeting, quick menu or timeline;
+    // room and car availability instead.
     final isEmployee = !isApprover && !isFacilityAdmin;
     final bookings = ref.watch(myBookingsProvider);
     final pending = isApprover
@@ -79,93 +78,74 @@ class HomePage extends ConsumerWidget {
                 ),
               ),
             ],
-            enter(const SectionTitle('Menu cepat')),
-            enter(
-              _QuickActions(
-                actions: [
-                  _Action(Icons.calendar_month_outlined, 'Jadwal', PlnColors.success, () => context.go('/jadwal')),
-                  _Action(Icons.history, 'Riwayat', PlnColors.navy, () => context.go('/pemesanan')),
-                  if (isEmployee) ...[
-                    _Action(
-                      Icons.event_available,
-                      'Cek Ruang',
-                      PlnColors.blue,
-                      () => Scrollable.ensureVisible(
-                        _availabilityKey.currentContext!,
-                        duration: const Duration(milliseconds: 400),
-                        curve: Curves.easeOut,
-                      ),
-                    ),
-                    // The car form's "Cek mobil tersedia" lists free cars without filling the rest of the form.
-                    _Action(
-                      Icons.directions_car_outlined,
-                      'Cek Mobil',
-                      PlnColors.success,
-                      () => context.push('/mobil/pesan'),
-                    ),
-                  ] else ...[
+            if (!isEmployee) enter(const SectionTitle('Menu cepat')),
+            if (!isEmployee)
+              enter(
+                _QuickActions(
+                  actions: [
+                    _Action(Icons.calendar_month_outlined, 'Jadwal', PlnColors.success, () => context.go('/jadwal')),
+                    _Action(Icons.history, 'Riwayat', PlnColors.navy, () => context.go('/pemesanan')),
                     _Action(Icons.directions_car_outlined, 'Pesan Mobil', PlnColors.blue, () => context.push('/mobil')),
                     _Action(Icons.luggage_outlined, 'Dinas', PlnColors.success, () => context.push('/dinas')),
+                    _Action(
+                      Icons.notifications_outlined,
+                      'Notifikasi',
+                      PlnColors.warning,
+                      () => context.push('/notifikasi'),
+                    ),
+                    if (isApprover)
+                      _Action(
+                        Icons.fact_check_outlined,
+                        'Persetujuan',
+                        PlnColors.red,
+                        () => context.push('/persetujuan'),
+                        badge: pending,
+                      ),
+                    if (isFacilityAdmin)
+                      _Action(
+                        Icons.meeting_room_outlined,
+                        'Kelola Ruangan',
+                        PlnColors.blue,
+                        () => context.push('/admin/ruangan'),
+                      ),
+                    if (isSuperAdmin)
+                      _Action(
+                        Icons.car_rental_outlined,
+                        'Kelola Mobil',
+                        PlnColors.navy,
+                        () => context.push('/admin/mobil'),
+                      ),
+                    if (isSuperAdmin)
+                      _Action(
+                        Icons.manage_accounts_outlined,
+                        'Kelola Akun',
+                        PlnColors.navy,
+                        () => context.push('/admin/akun'),
+                      ),
+                    if (isSuperAdmin)
+                      _Action(
+                        Icons.assessment_outlined,
+                        'Laporan Ruang',
+                        PlnColors.success,
+                        () => context.push('/admin/laporan'),
+                      ),
+                    if (isSuperAdmin)
+                      _Action(
+                        Icons.query_stats,
+                        'Laporan Mobil',
+                        PlnColors.success,
+                        () => context.push('/admin/laporan-mobil'),
+                      ),
+                    if (isSuperAdmin)
+                      _Action(
+                        Icons.summarize_outlined,
+                        'Laporan Dinas',
+                        PlnColors.success,
+                        () => context.push('/admin/laporan-dinas'),
+                      ),
                   ],
-                  _Action(
-                    Icons.notifications_outlined,
-                    'Notifikasi',
-                    PlnColors.warning,
-                    () => context.push('/notifikasi'),
-                  ),
-                  if (isApprover)
-                    _Action(
-                      Icons.fact_check_outlined,
-                      'Persetujuan',
-                      PlnColors.red,
-                      () => context.push('/persetujuan'),
-                      badge: pending,
-                    ),
-                  if (isFacilityAdmin)
-                    _Action(
-                      Icons.meeting_room_outlined,
-                      'Kelola Ruangan',
-                      PlnColors.blue,
-                      () => context.push('/admin/ruangan'),
-                    ),
-                  if (isSuperAdmin)
-                    _Action(
-                      Icons.car_rental_outlined,
-                      'Kelola Mobil',
-                      PlnColors.navy,
-                      () => context.push('/admin/mobil'),
-                    ),
-                  if (isSuperAdmin)
-                    _Action(
-                      Icons.manage_accounts_outlined,
-                      'Kelola Akun',
-                      PlnColors.navy,
-                      () => context.push('/admin/akun'),
-                    ),
-                  if (isSuperAdmin)
-                    _Action(
-                      Icons.assessment_outlined,
-                      'Laporan Ruang',
-                      PlnColors.success,
-                      () => context.push('/admin/laporan'),
-                    ),
-                  if (isSuperAdmin)
-                    _Action(
-                      Icons.query_stats,
-                      'Laporan Mobil',
-                      PlnColors.success,
-                      () => context.push('/admin/laporan-mobil'),
-                    ),
-                  if (isSuperAdmin)
-                    _Action(
-                      Icons.summarize_outlined,
-                      'Laporan Dinas',
-                      PlnColors.success,
-                      () => context.push('/admin/laporan-dinas'),
-                    ),
-                ],
+                ),
               ),
-            ),
             if (!isEmployee) ...[
               // Always shown (empty state included) so the section never silently disappears.
               enter(
@@ -180,8 +160,12 @@ class HomePage extends ConsumerWidget {
               else if (bookings.hasValue)
                 enter(_TimelineEmpty(hasNext: upcoming.isNotEmpty)),
             ],
-            enter(SectionTitle('Cek ketersediaan ruang', key: _availabilityKey)),
+            enter(const SectionTitle('Cek ketersediaan ruang')),
             enter(const AvailabilityPanel()),
+            if (isEmployee) ...[
+              enter(const SectionTitle('Cek ketersediaan mobil')),
+              enter(const CarAvailabilityPanel()),
+            ],
           ],
         ),
       ),

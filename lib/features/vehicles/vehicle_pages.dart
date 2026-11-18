@@ -631,3 +631,130 @@ class _VehicleDialogState extends ConsumerState<_VehicleDialog> {
     );
   }
 }
+
+final carAvailabilityProvider = FutureProvider.autoDispose.family<List<Vehicle>, (DateTime, DateTime)>(
+  (ref, w) => ref.watch(vehiclesRepositoryProvider).availability(w.$1, w.$2),
+);
+
+/// Beranda: which cars are free on a day between two times (Asia/Jakarta wall-clock).
+class CarAvailabilityPanel extends ConsumerStatefulWidget {
+  const CarAvailabilityPanel({super.key});
+
+  @override
+  ConsumerState<CarAvailabilityPanel> createState() => _CarAvailabilityPanelState();
+}
+
+class _CarAvailabilityPanelState extends ConsumerState<CarAvailabilityPanel> {
+  DateTime _day = todayInJakarta();
+  TimeOfDay _start = const TimeOfDay(hour: 8, minute: 0), _end = const TimeOfDay(hour: 17, minute: 0);
+
+  (DateTime, DateTime) get _window =>
+      (jakartaToUtc(_day, _start.hour, _start.minute), jakartaToUtc(_day, _end.hour, _end.minute));
+
+  Future<void> _pickDay() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _day,
+      firstDate: todayInJakarta(),
+      lastDate: todayInJakarta().add(const Duration(days: 365)),
+    );
+    if (picked != null) setState(() => _day = picked);
+  }
+
+  Future<void> _pickTime(bool start) async {
+    final picked = await showTimePicker(context: context, initialTime: start ? _start : _end);
+    if (picked == null) return;
+    setState(() => start ? _start = picked : _end = picked);
+  }
+
+  Widget _tile(IconData icon, String label, String value, VoidCallback onTap) => Expanded(
+    child: ListTile(
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      leading: Icon(icon, color: PlnColors.blue),
+      title: Text(label, style: const TextStyle(fontSize: 12, color: PlnColors.muted)),
+      subtitle: Text(
+        value,
+        style: const TextStyle(fontWeight: FontWeight.w600, color: PlnColors.ink),
+      ),
+      onTap: onTap,
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final w = _window;
+    final valid = w.$2.isAfter(w.$1);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: PlnColors.border),
+          ),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  _tile(
+                    Icons.calendar_month_outlined,
+                    'Tanggal',
+                    DateFormat('EEE, d MMM y', 'id').format(_day),
+                    _pickDay,
+                  ),
+                ],
+              ),
+              Row(
+                children: [
+                  _tile(Icons.schedule, 'Berangkat', '${hhmm(_start)} WIB', () => _pickTime(true)),
+                  _tile(Icons.schedule, 'Kembali', '${hhmm(_end)} WIB', () => _pickTime(false)),
+                ],
+              ),
+            ],
+          ),
+        ),
+        if (!valid)
+          const MessageView(icon: Icons.info_outline, text: 'Jam kembali harus setelah jam berangkat.')
+        else
+          AsyncSection(
+            value: ref.watch(carAvailabilityProvider(w)),
+            onRetry: () => ref.invalidate(carAvailabilityProvider(w)),
+            builder: (cars) {
+              if (cars.isEmpty) {
+                return const MessageView(icon: Icons.directions_car_outlined, text: 'Belum ada mobil yang terdaftar.');
+              }
+              final free = cars.where((v) => v.availability == 'available').length;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 14, 4, 6),
+                    child: Text(
+                      '$free dari ${cars.length} mobil tersedia',
+                      style: const TextStyle(fontWeight: FontWeight.w600, color: PlnColors.ink),
+                    ),
+                  ),
+                  for (final v in cars)
+                    Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.directions_car_outlined),
+                        title: Text(v.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                        subtitle: Text('${v.plateNumber} · ${v.seatCapacity} kursi'),
+                        trailing: switch (v.availability) {
+                          'available' => const StatusBadge(label: 'Tersedia', color: PlnColors.success),
+                          'pending' => const StatusBadge(label: 'Menunggu', color: PlnColors.warning),
+                          _ => const StatusBadge(label: 'Dipakai', color: PlnColors.red),
+                        },
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+      ],
+    );
+  }
+}
