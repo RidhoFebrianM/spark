@@ -660,3 +660,7 @@ Migration `20261117000011_official_trips.sql` diterapkan ke Supabase production 
 ### Catatan rilis 2026-11-18 — Penjemputan dinas
 
 Migration `20261118000012_official_trip_pickup.sql` diterapkan ke Supabase production (`db push --remote` oleh pengguna) dan web di-deploy ke Vercel (`dpl_9M85HEsGWza76jTmrt8AAsSJ2Phv`, alias spark-ubp-kepri.vercel.app). Dicek: `main.dart.js` live memuat form penjemputan. Uji isi form sungguhan di production belum dilakukan.
+
+### Catatan rilis 2026-11-18 (2) — Beranda & form Dinas
+
+Tombol Pesan Mobil & Ajukan Dinas di hero Beranda (`dpl_3Q4tDzdyYTKx8Wb2ePQ8TJkJzLaq`). Lalu migration `20261118000013_official_trip_member_phone.sql` diterapkan ke production (`db push --remote` oleh pengguna) dan web di-deploy (`dpl_9QZvEKUXGdLSzEcioGvvr7Na7bKm`): tujuan & lokasi jemput berupa pilihan, nomor HP wajib per anggota. Dicek: `main.dart.js` live memuat daftar pelabuhan. Uji isi form sungguhan di production belum dilakukan.
