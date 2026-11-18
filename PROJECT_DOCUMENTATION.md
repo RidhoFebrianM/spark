@@ -655,3 +655,7 @@ Migrasi `20261025000007_attendance_one_per_device.sql` + `web/hadir.html` baru (
 ### Catatan rilis 2026-11-17 — Dinas
 
 Migration `20261117000011_official_trips.sql` diterapkan ke Supabase production (`db push` oleh pengguna) dan web di-deploy ke Vercel (`dpl_4Gk6y4mWM6S1FD6NDtBJNjQYtj7C`, alias spark-ubp-kepri.vercel.app). Dicek: `main.dart.js` live memuat halaman Dinas. Uji isi form sungguhan di production belum dilakukan.
+
+### Catatan rilis 2026-11-18 — Penjemputan dinas
+
+Migration `20261118000012_official_trip_pickup.sql` diterapkan ke Supabase production (`db push --remote` oleh pengguna) dan web di-deploy ke Vercel (`dpl_9M85HEsGWza76jTmrt8AAsSJ2Phv`, alias spark-ubp-kepri.vercel.app). Dicek: `main.dart.js` live memuat form penjemputan. Uji isi form sungguhan di production belum dilakukan.
