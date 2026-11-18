@@ -29,8 +29,11 @@ void main() {
     expect(t.members.last.profileId, isNull);
   });
 
-  test('OfficialTrip.fromJson tolerates missing members', () {
-    expect(OfficialTrip.fromJson(base).members, isEmpty);
+  test('OfficialTrip.fromJson tolerates missing members and pickup', () {
+    final t = OfficialTrip.fromJson(base);
+    expect(t.members, isEmpty);
+    expect(t.pickupLocation, isNull);
+    expect(OfficialTrip.fromJson({...base, 'pickup_location': 'Lobi UBP'}).pickupLocation, 'Lobi UBP');
   });
 
   test('TripMember.toJson trims the typed name', () {

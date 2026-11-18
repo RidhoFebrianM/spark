@@ -35,6 +35,7 @@ class OfficialTrip {
       rejectionReason = j['rejection_reason'] as String?,
       cancellationReason = j['cancellation_reason'] as String?,
       notes = j['notes'] as String?,
+      pickupLocation = j['pickup_location'] as String?,
       members = [
         for (final m in [
           ...?j['members'] as List?,
@@ -54,6 +55,9 @@ class OfficialTrip {
   final String? rejectionReason;
   final String? cancellationReason;
   final String? notes;
+
+  /// Null = the group needs no pickup; pickup time is [startAt].
+  final String? pickupLocation;
   final List<TripMember> members;
 }
 
@@ -133,6 +137,7 @@ class TripsRepository {
     required DateTime endUtc,
     required List<TripMember> members,
     String? notes,
+    String? pickupLocation,
   }) => _guard(() async {
     final row = await _client.rpc(
       'create_official_trip',
@@ -143,6 +148,7 @@ class TripsRepository {
         'p_end_at': endUtc.toIso8601String(),
         'p_members': [for (final m in members) m.toJson()],
         'p_notes': notes,
+        'p_pickup_location': pickupLocation,
       },
     ) as Map<String, dynamic>;
     return row['id'] as String;

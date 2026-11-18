@@ -63,7 +63,7 @@ Tujuan: karyawan bisa melihat ketersediaan ruangan, mengajukan pemesanan beserta
 - **Jadwal**: timeline harian per ruangan. Pemesanan orang lain hanya tampil sebagai "terisi", tanpa judul.
 - **Pesan Ruang**: formulir 8 langkah (informasi rapat → peserta & metode → pilih ruangan → pengaturan tempat → multimedia → konsumsi (maksimal 2 kali penyajian) → penjemputan tamu → review & kirim).
 - **Pemesanan**: daftar aktif dan riwayat; detail; batalkan; ubah jadwal (ruangan sama).
-- **Dinas** (`/dinas`): satu orang mengajukan perjalanan dinas (mis. UBP Kepri ↔ PLTU Tanjung Balai Karimun) untuk seluruh rombongan. Anggota diisi manual oleh pengaju (nama + jabatan/unit opsional), karena tidak semua pegawai punya akun; pengaju otomatis jadi anggota pertama. (Backend tetap mendukung anggota berakun via `profile_id`, tetapi UI tidak lagi memilih dari daftar akun — permintaan pengguna 2026-11-17.) Disetujui super admin seperti pemesanan mobil.
+- **Dinas** (`/dinas`): satu orang mengajukan perjalanan dinas (mis. UBP Kepri ↔ PLTU Tanjung Balai Karimun) untuk seluruh rombongan. Anggota diisi manual oleh pengaju (nama + jabatan/unit opsional), karena tidak semua pegawai punya akun; pengaju otomatis jadi anggota pertama. (Backend tetap mendukung anggota berakun via `profile_id`, tetapi UI tidak lagi memilih dari daftar akun — permintaan pengguna 2026-11-17.) Disetujui super admin seperti pemesanan mobil. Opsi **Perlu penjemputan** + lokasi penjemputan (jam jemput = jam berangkat; kolom `pickup_location`, null = tidak dijemput).
 - **Notifikasi** di aplikasi dan **notifikasi HP** (Web Push) yang bisa diaktifkan dari Profil.
 - **Download aplikasi** (pasang PWA ke layar utama).
 - **Absensi QR** (untuk pemesan rapat yang sudah disetujui): tampilkan QR di proyektor atau bagikan link/gambar QR; peserta (termasuk tamu eksternal tanpa akun) memindai dan mengisi nama, jabatan, perusahaan; daftar hadir terlihat di detail pemesanan dan bisa diunduh sebagai **PDF berkop PLN Indonesia Power**.
@@ -263,6 +263,7 @@ Mekanisme kunci:
 | `20261103000008_confirm_prep_item.sql` | Admin menandai item persiapan siap |
 | `20261104000009_vehicle_bookings.sql` | Pemesanan mobil: `vehicles`, `vehicle_bookings` (constraint anti-bentrok per mobil), RPC `create/approve/reject/cancel_vehicle_booking`, `vehicle_availability` |
 | `20261117000011_official_trips.sql` | Pengajuan dinas: `official_trips`, `official_trip_members`, RPC `create/approve/reject/cancel_official_trip`; RLS: pemesan, anggota, admin. Test D01 |
+| `20261118000012_official_trip_pickup.sql` | Dinas: kolom `pickup_location` + parameter `p_pickup_location` di `create_official_trip`. Test D02 |
 
 Perintah:
 

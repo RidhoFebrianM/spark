@@ -114,6 +114,8 @@ class _TripFormPageState extends ConsumerState<TripFormPage> {
   final _purpose = TextEditingController();
   final _destination = TextEditingController();
   final _notes = TextEditingController();
+  final _pickup = TextEditingController();
+  bool _needPickup = false;
   late DateTime _startDay = todayInJakarta().add(const Duration(days: 1)), _endDay = _startDay;
   TimeOfDay _startTime = const TimeOfDay(hour: 7, minute: 0), _endTime = const TimeOfDay(hour: 17, minute: 0);
   final _members = <TripMember>[];
@@ -134,7 +136,7 @@ class _TripFormPageState extends ConsumerState<TripFormPage> {
 
   @override
   void dispose() {
-    for (final c in [_purpose, _destination, _notes]) {
+    for (final c in [_purpose, _destination, _notes, _pickup]) {
       c.dispose();
     }
     super.dispose();
@@ -155,6 +157,7 @@ class _TripFormPageState extends ConsumerState<TripFormPage> {
             endUtc: _endUtc,
             members: _members,
             notes: _notes.text,
+            pickupLocation: _needPickup ? _pickup.text : null,
           );
       invalidateTrips(ref);
       if (mounted) context.pushReplacement('/dinas/$id');
@@ -254,6 +257,24 @@ class _TripFormPageState extends ConsumerState<TripFormPage> {
           const SizedBox(height: 8),
           _when('Berangkat', true),
           _when('Kembali', false),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            secondary: const Icon(Icons.directions_car_outlined),
+            title: const Text('Perlu penjemputan'),
+            subtitle: const Text('Rombongan dijemput pada jam berangkat'),
+            value: _needPickup,
+            onChanged: (v) => setState(() => _needPickup = v),
+          ),
+          if (_needPickup)
+            TextFormField(
+              controller: _pickup,
+              decoration: const InputDecoration(
+                labelText: 'Lokasi penjemputan *',
+                prefixIcon: Icon(Icons.hail_outlined),
+              ),
+              maxLength: 200,
+              validator: (v) => (v ?? '').trim().isEmpty ? 'Lokasi penjemputan wajib diisi.' : null,
+            ),
           SectionTitle('Anggota dinas (${_members.length} orang)'),
           for (final (i, m) in _members.indexed)
             Card(
@@ -407,6 +428,11 @@ class _TripDetailPageState extends ConsumerState<TripDetailPage> {
         _row(Icons.place_outlined, 'Tujuan', t.destination),
         _row(Icons.work_outline, 'Keperluan', t.purpose),
         _row(Icons.schedule, 'Waktu', fmtTrip(t.startAt, t.endAt)),
+        _row(
+          Icons.directions_car_outlined,
+          'Penjemputan',
+          t.pickupLocation == null ? 'Tidak perlu dijemput' : '${t.pickupLocation!} · ${fmtTime(t.startAt)} WIB',
+        ),
         if (t.organizerName != null) _row(Icons.person_outline, 'Diajukan oleh', t.organizerName!),
         if (t.notes != null) _row(Icons.notes, 'Catatan', t.notes!),
         if (t.rejectionReason != null) _row(Icons.cancel_outlined, 'Alasan penolakan', t.rejectionReason!),

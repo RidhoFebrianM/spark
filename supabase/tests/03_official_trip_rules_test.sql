@@ -66,4 +66,15 @@ begin
   assert exists (select 1 from public.notifications where user_id = test.u('emp2') and type = 'trip_cancelled'),
     'member told of cancellation';
   perform test.pass('D01 official trip rules');
+
+  -- D02 pickup location: stored trimmed; blank means no pickup
+  perform test.as_user('emp1');
+  a := (public.create_official_trip('Inspeksi', 'PLTU', test.at(3, '07:00'), test.at(4, '17:00'),
+        '[{"full_name": "Budi"}]', null, ' Lobi UBP Kepri ')).id;
+  assert (select pickup_location from public.official_trips where id = a) = 'Lobi UBP Kepri', 'pickup trimmed';
+  a := (public.create_official_trip('Inspeksi', 'PLTU', test.at(3, '07:00'), test.at(4, '17:00'),
+        '[{"full_name": "Budi"}]', null, '  ')).id;
+  assert (select pickup_location from public.official_trips where id = a) is null, 'blank pickup = none';
+  perform test.as_postgres();
+  perform test.pass('D02 official trip pickup');
 end $$;
