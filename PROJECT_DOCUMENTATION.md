@@ -689,3 +689,7 @@ Web di-deploy (`dpl_4txBH6e4g9gYDWAyjUCDgDNhz9ZA`): Beranda pegawai hanya tombol
 ### Catatan rilis 2026-11-19 — Beranda info & Jadwal mobil
 
 Tiga kotak Beranda kini: Ruang kosong (saat ini), Mobil tersedia (saat ini, `vehicle_availability`), Dinas aktif (dinas disetujui milik/ikut pengguna). Beranda pegawai menampilkan pengajuan miliknya yang menunggu (Ruangan/Mobil/Dinas, widget `PendingSections` yang juga dipakai halaman Persetujuan). Tab Jadwal punya filter Ruangan/Mobil; mode Mobil menampilkan status tiap mobil sepanjang hari. Tidak ada perubahan database. Web di-deploy (`dpl_BWmkucsUm1yEvKTz4aKYkA6ZYaf5`); dicek: `main.dart.js` live memuat "Mobil tersedia".
+
+### Catatan rilis 2026-11-19 (2) — Surat PDF
+
+Web di-deploy (`dpl_9zDTyeVryqQ5xAYW9EfYNBKB5BRR`): tombol "Unduh surat (PDF)" di detail pengajuan disetujui/selesai — Bukti Pemesanan Ruang Rapat, Surat Jalan Kendaraan Dinas, Surat Tugas Perjalanan Dinas (`lib/features/letters/letter_pdf.dart`, tanda tangan Pemohon & Menyetujui). Tidak ada perubahan database. Dicek: relasi `*_approved_by_fkey` aktif di production, `main.dart.js` live memuat judul surat.
