@@ -8,6 +8,7 @@ import '../../../core/jakarta_time.dart';
 import '../../../core/widgets.dart';
 import '../../rooms/data/rooms_repository.dart';
 import '../../rooms/domain/room.dart';
+import '../../vehicles/vehicles.dart';
 
 /// Schedule for one Jakarta calendar day.
 final scheduleProvider = FutureProvider.autoDispose.family<List<ScheduleEntry>, DateTime>((ref, day) {
@@ -34,6 +35,7 @@ class SchedulePage extends ConsumerStatefulWidget {
 class _SchedulePageState extends ConsumerState<SchedulePage> {
   DateTime _day = todayInJakarta();
   String? _roomFilter;
+  bool _cars = false;
 
   void _shift(int days) => setState(() => _day = _day.add(Duration(days: days)));
 
@@ -52,10 +54,26 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
     final rooms = ref.watch(roomsProvider);
     final schedule = ref.watch(scheduleProvider(_day));
     return RefreshIndicator(
-      onRefresh: () => ref.refresh(scheduleProvider(_day).future).then((_) {}, onError: (_) {}),
+      onRefresh: () =>
+          (_cars ? ref.refresh(vehicleDayProvider(_day).future) : ref.refresh(scheduleProvider(_day).future)).then(
+            (_) {},
+            onError: (_) {},
+          ),
       child: ListView(
         padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + MediaQuery.paddingOf(context).bottom),
         children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: SizedBox(
+              height: 40,
+              child: Row(
+                children: [
+                  _FilterChip(label: 'Ruangan', selected: !_cars, onTap: () => setState(() => _cars = false)),
+                  _FilterChip(label: 'Mobil', selected: _cars, onTap: () => setState(() => _cars = true)),
+                ],
+              ),
+            ),
+          ),
           _WeekStrip(
             day: _day,
             onSelect: (d) => setState(() => _day = d),
@@ -63,86 +81,108 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
             onNextWeek: () => _shift(7),
             onPick: _pick,
           ),
-          if (rooms.value case final list?) ...[
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 40,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
+          if (_cars)
+            AsyncSection(
+              value: ref.watch(vehicleDayProvider(_day)),
+              onRetry: () => ref.invalidate(vehicleDayProvider(_day)),
+              builder: (cars) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _FilterChip(
-                    label: 'Semua ruangan',
-                    selected: _roomFilter == null,
-                    onTap: () => setState(() => _roomFilter = null),
-                  ),
-                  for (final r in list)
-                    _FilterChip(
-                      label: r.name,
-                      selected: _roomFilter == r.id,
-                      onTap: () => setState(() => _roomFilter = r.id),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 14, 4, 4),
+                    child: Text(
+                      '${cars.where((v) => v.availability == 'available').length} dari ${cars.length} mobil kosong sepanjang hari',
+                      style: const TextStyle(fontWeight: FontWeight.w600, color: PlnColors.ink),
                     ),
+                  ),
+                  if (cars.isEmpty)
+                    const MessageView(icon: Icons.directions_car_outlined, text: 'Belum ada mobil aktif.'),
+                  for (final v in cars) _CarCard(vehicle: v),
                 ],
               ),
             ),
-          ],
-          AsyncSection(
-            value: rooms,
-            onRetry: () => ref.invalidate(roomsProvider),
-            builder: (roomList) => AsyncSection(
-              value: schedule,
-              onRetry: () => ref.invalidate(scheduleProvider(_day)),
-              builder: (entries) {
-                final shown = [
-                  for (final r in roomList)
-                    if (_roomFilter == null || _roomFilter == r.id) r,
-                ];
-                final free = shown.where((r) => !entries.any((e) => e.roomId == r.id)).length;
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+          if (!_cars)
+            if (rooms.value case final list?) ...[
+              const SizedBox(height: 12),
+              SizedBox(
+                height: 40,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 14, 4, 4),
-                      child: Text(
-                        '$free dari ${shown.length} ruang kosong sepanjang hari',
-                        style: const TextStyle(fontWeight: FontWeight.w600, color: PlnColors.ink),
-                      ),
+                    _FilterChip(
+                      label: 'Semua ruangan',
+                      selected: _roomFilter == null,
+                      onTap: () => setState(() => _roomFilter = null),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
-                      child: Wrap(
-                        spacing: 12,
-                        runSpacing: 4,
-                        children: [
-                          for (final k in [('Kosong', PlnColors.success), ..._kinds.values])
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: BoxDecoration(color: k.$2, shape: BoxShape.circle),
-                                ),
-                                const SizedBox(width: 5),
-                                Text(k.$1, style: const TextStyle(fontSize: 12, color: PlnColors.muted)),
-                              ],
-                            ),
-                        ],
-                      ),
-                    ),
-                    for (final r in shown)
-                      _RoomTimeline(
-                        room: r,
-                        day: _day,
-                        entries: [
-                          for (final e in entries)
-                            if (e.roomId == r.id) e,
-                        ]..sort((a, b) => a.startAt.compareTo(b.startAt)),
+                    for (final r in list)
+                      _FilterChip(
+                        label: r.name,
+                        selected: _roomFilter == r.id,
+                        onTap: () => setState(() => _roomFilter = r.id),
                       ),
                   ],
-                );
-              },
+                ),
+              ),
+            ],
+          if (!_cars)
+            AsyncSection(
+              value: rooms,
+              onRetry: () => ref.invalidate(roomsProvider),
+              builder: (roomList) => AsyncSection(
+                value: schedule,
+                onRetry: () => ref.invalidate(scheduleProvider(_day)),
+                builder: (entries) {
+                  final shown = [
+                    for (final r in roomList)
+                      if (_roomFilter == null || _roomFilter == r.id) r,
+                  ];
+                  final free = shown.where((r) => !entries.any((e) => e.roomId == r.id)).length;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 14, 4, 4),
+                        child: Text(
+                          '$free dari ${shown.length} ruang kosong sepanjang hari',
+                          style: const TextStyle(fontWeight: FontWeight.w600, color: PlnColors.ink),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(4, 0, 4, 6),
+                        child: Wrap(
+                          spacing: 12,
+                          runSpacing: 4,
+                          children: [
+                            for (final k in [('Kosong', PlnColors.success), ..._kinds.values])
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(color: k.$2, shape: BoxShape.circle),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(k.$1, style: const TextStyle(fontSize: 12, color: PlnColors.muted)),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ),
+                      for (final r in shown)
+                        _RoomTimeline(
+                          room: r,
+                          day: _day,
+                          entries: [
+                            for (final e in entries)
+                              if (e.roomId == r.id) e,
+                          ]..sort((a, b) => a.startAt.compareTo(b.startAt)),
+                        ),
+                    ],
+                  );
+                },
+              ),
             ),
-          ),
         ],
       ),
     );
@@ -321,6 +361,63 @@ class _FilterChip extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// One car's status over the selected day; other users' trips stay hidden (see `vehicle_availability`).
+class _CarCard extends StatelessWidget {
+  const _CarCard({required this.vehicle});
+
+  final Vehicle vehicle;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = vehicle;
+    final (label, color, icon) = switch (v.availability) {
+      'available' => ('Kosong', PlnColors.success, Icons.check_circle),
+      'pending' => ('Menunggu persetujuan', PlnColors.warning, Icons.hourglass_top),
+      _ => ('Dipesan', PlnColors.blue, Icons.event),
+    };
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 6),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: PlnColors.border),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: PlnColors.blue.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Icon(Icons.directions_car_outlined, color: PlnColors.blue),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  v.name,
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: PlnColors.ink),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${v.plateNumber} · ${v.seatCapacity} kursi',
+                  style: const TextStyle(fontSize: 12.5, color: PlnColors.muted),
+                ),
+              ],
+            ),
+          ),
+          StatusBadge(label: label, color: color, icon: icon),
+        ],
+      ),
+    );
+  }
 }
 
 class _RoomTimeline extends StatelessWidget {

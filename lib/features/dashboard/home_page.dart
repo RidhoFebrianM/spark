@@ -13,7 +13,10 @@ import '../auth/data/auth_repository.dart';
 import '../bookings/data/bookings_repository.dart';
 import '../notifications/push.dart';
 import '../bookings/domain/booking.dart';
+import '../bookings/presentation/approval_inbox_page.dart';
+import '../rooms/data/rooms_repository.dart';
 import '../rooms/presentation/availability_page.dart';
+import '../schedule/presentation/schedule_page.dart';
 import '../trips/trips.dart';
 import '../vehicles/vehicles.dart';
 
@@ -53,6 +56,11 @@ class HomePage extends ConsumerWidget {
         ref.invalidate(pendingVehicleBookingsProvider);
         ref.invalidate(pendingTripsProvider);
         ref.invalidate(availabilityProvider);
+        ref.invalidate(roomsProvider);
+        ref.invalidate(scheduleProvider);
+        ref.invalidate(vehiclesNowProvider);
+        ref.invalidate(myVehicleBookingsProvider);
+        ref.invalidate(myTripsProvider);
       },
       // Column, not ListView: the page is short, and sections stay built so their entrance doesn't replay on scroll.
       child: SingleChildScrollView(
@@ -64,8 +72,40 @@ class HomePage extends ConsumerWidget {
             enter(_Hero(name: profile?.fullName, department: profile?.departmentName)),
             _PushCard(isAdmin: isApprover),
             const SizedBox(height: 14),
-            enter(_Stats(bookings: bookings.value, now: now)),
+            enter(const _Stats()),
             if (pending > 0) ...[const SizedBox(height: 12), enter(_AttentionBanner(count: pending))],
+            // Employees see their own requests still waiting for approval.
+            if (isEmployee)
+              enter(
+                PendingSections(
+                  rooms: bookings.whenData(
+                    (l) => [
+                      for (final b in l)
+                        if (_waiting(b.status, b.endAt, now)) b,
+                    ],
+                  ),
+                  cars: ref
+                      .watch(myVehicleBookingsProvider)
+                      .whenData(
+                        (l) => [
+                          for (final b in l)
+                            if (_waiting(b.status, b.endAt, now)) b,
+                        ],
+                      ),
+                  trips: ref
+                      .watch(myTripsProvider)
+                      .whenData(
+                        (l) => [
+                          for (final t in l)
+                            if (_waiting(t.status, t.endAt, now)) t,
+                        ],
+                      ),
+                  onRetry: () => ref
+                    ..invalidate(myBookingsProvider)
+                    ..invalidate(myVehicleBookingsProvider)
+                    ..invalidate(myTripsProvider),
+                ),
+              ),
             if (!isEmployee) ...[
               enter(const SectionTitle('Rapat berikutnya')),
               enter(
@@ -348,48 +388,54 @@ class _OrbitPainter extends CustomPainter {
   bool shouldRepaint(_OrbitPainter oldDelegate) => false;
 }
 
-class _Stats extends StatelessWidget {
-  const _Stats({required this.bookings, required this.now});
+bool _waiting(BookingStatus status, DateTime endAt, DateTime now) =>
+    status == BookingStatus.pendingApproval && endAt.isAfter(now);
 
-  final List<Booking>? bookings;
-  final DateTime now;
+/// Three quick facts for right now: free rooms, free cars, and the user's active business trips.
+class _Stats extends ConsumerWidget {
+  const _Stats();
 
   @override
-  Widget build(BuildContext context) {
-    final all = bookings;
-    final today = todayInJakarta();
-    bool isToday(DateTime t) {
-      final l = utcToJakarta(t);
-      return l.year == today.year && l.month == today.month && l.day == today.day;
-    }
-
-    String count(bool Function(Booking b) test) => all == null ? '–' : '${all.where(test).length}';
+  Widget build(BuildContext context, WidgetRef ref) {
+    final now = DateTime.now().toUtc();
+    final rooms = ref.watch(roomsProvider).value;
+    final schedule = ref.watch(scheduleProvider(todayInJakarta())).value;
+    final cars = ref.watch(vehiclesNowProvider).value;
+    final trips = ref.watch(myTripsProvider).value;
+    // shortcut: ignores room opening hours, so a room outside its hours still counts as free; add if users complain.
+    final freeRooms = rooms == null || schedule == null
+        ? '–'
+        : '${rooms.where((r) => !schedule.any((e) => e.roomId == r.id && !e.startAt.isAfter(now) && e.endAt.isAfter(now))).length}/${rooms.length}';
+    final freeCars = cars == null ? '–' : '${cars.where((v) => v.availability == 'available').length}/${cars.length}';
+    final activeTrips = trips == null
+        ? '–'
+        : '${trips.where((t) => t.status == BookingStatus.confirmed && t.endAt.isAfter(now)).length}';
     return Row(
       children: [
         Expanded(
           child: _StatTile(
-            icon: Icons.today_outlined,
+            icon: Icons.meeting_room_outlined,
             color: PlnColors.blue,
-            value: count((b) => b.status.isActive && isToday(b.startAt)),
-            label: 'Hari ini',
+            value: freeRooms,
+            label: 'Ruang kosong',
           ),
         ),
         const SizedBox(width: 10),
         Expanded(
           child: _StatTile(
-            icon: Icons.upcoming_outlined,
+            icon: Icons.directions_car_outlined,
             color: PlnColors.success,
-            value: count((b) => b.status.isActive && b.endAt.isAfter(now)),
-            label: 'Mendatang',
+            value: freeCars,
+            label: 'Mobil tersedia',
           ),
         ),
         const SizedBox(width: 10),
         Expanded(
           child: _StatTile(
-            icon: Icons.hourglass_top,
+            icon: Icons.luggage_outlined,
             color: PlnColors.warning,
-            value: count((b) => b.status == BookingStatus.pendingApproval && b.endAt.isAfter(now)),
-            label: 'Menunggu',
+            value: activeTrips,
+            label: 'Dinas aktif',
           ),
         ),
       ],

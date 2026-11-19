@@ -83,6 +83,18 @@ final vehicleBookingProvider = FutureProvider.autoDispose.family<VehicleBooking,
   (ref, id) => ref.watch(vehiclesRepositoryProvider).detail(id),
 );
 
+/// Car status over one Jakarta calendar day (Jadwal tab).
+final vehicleDayProvider = FutureProvider.autoDispose.family<List<Vehicle>, DateTime>((ref, day) {
+  final from = jakartaToUtc(day, 0, 0);
+  return ref.watch(vehiclesRepositoryProvider).availability(from, from.add(const Duration(days: 1)));
+});
+
+/// Car status at this moment (Beranda).
+final vehiclesNowProvider = FutureProvider.autoDispose<List<Vehicle>>((ref) {
+  final now = DateTime.now().toUtc();
+  return ref.watch(vehiclesRepositoryProvider).availability(now, now.add(const Duration(minutes: 1)));
+});
+
 final allVehiclesProvider = FutureProvider.autoDispose<List<Vehicle>>(
   (ref) => ref.watch(vehiclesRepositoryProvider).all(),
 );
