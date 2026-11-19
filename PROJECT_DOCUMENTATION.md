@@ -686,6 +686,6 @@ Web di-deploy (`dpl_BdWjbZdcifGua1eM1de1QagSGdGR`): Beranda pegawai hanya tombol
 
 Web di-deploy (`dpl_4txBH6e4g9gYDWAyjUCDgDNhz9ZA`): Beranda pegawai hanya tombol utama dan statistik. Dicek: ukuran `main.dart.js` live sama dengan build.
 
-### Perubahan 2026-11-19 — Beranda info & Jadwal mobil (belum di-deploy)
+### Catatan rilis 2026-11-19 — Beranda info & Jadwal mobil
 
-Tiga kotak Beranda kini: Ruang kosong (saat ini), Mobil tersedia (saat ini, `vehicle_availability`), Dinas aktif (dinas disetujui milik/ikut pengguna). Beranda pegawai menampilkan pengajuan miliknya yang menunggu (Ruangan/Mobil/Dinas, widget `PendingSections` yang juga dipakai halaman Persetujuan). Tab Jadwal punya filter Ruangan/Mobil; mode Mobil menampilkan status tiap mobil sepanjang hari. Tidak ada perubahan database.
+Tiga kotak Beranda kini: Ruang kosong (saat ini), Mobil tersedia (saat ini, `vehicle_availability`), Dinas aktif (dinas disetujui milik/ikut pengguna). Beranda pegawai menampilkan pengajuan miliknya yang menunggu (Ruangan/Mobil/Dinas, widget `PendingSections` yang juga dipakai halaman Persetujuan). Tab Jadwal punya filter Ruangan/Mobil; mode Mobil menampilkan status tiap mobil sepanjang hari. Tidak ada perubahan database. Web di-deploy (`dpl_BWmkucsUm1yEvKTz4aKYkA6ZYaf5`); dicek: `main.dart.js` live memuat "Mobil tersedia".
