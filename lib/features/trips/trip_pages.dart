@@ -8,6 +8,7 @@ import '../../core/app_failure.dart';
 import '../../core/jakarta_time.dart';
 import '../../core/widgets.dart';
 import '../auth/data/auth_repository.dart';
+import '../letters/letter_pdf.dart';
 import '../bookings/domain/booking.dart' show BookingStatus;
 import '../rooms/presentation/availability_page.dart' show hhmm;
 import '../vehicles/vehicles.dart' show fmtTrip;
@@ -488,6 +489,33 @@ class _TripDetailPageState extends ConsumerState<TripDetailPage> {
             subtitle: m.position == null && m.phone == null
                 ? null
                 : Text([if (m.position != null) m.position!, if (m.phone != null) m.phone!].join(' · ')),
+          ),
+        if (t.status == BookingStatus.confirmed || t.status == BookingStatus.completed)
+          LetterButton(
+            onPressed: () => downloadLetter(
+              context,
+              'surat-tugas_${t.code}.pdf',
+              (logo) => buildLetterPdf(
+                logo: logo,
+                title: 'SURAT TUGAS PERJALANAN DINAS',
+                code: t.code,
+                intro: 'Menugaskan pegawai yang namanya tercantum di bawah ini untuk melaksanakan perjalanan dinas:',
+                rows: [
+                  ('Tujuan', t.destination),
+                  ('Keperluan', t.purpose),
+                  ('Berangkat', '${fmtDate(t.startAt)} ${fmtTime(t.startAt)} WIB'),
+                  ('Kembali', '${fmtDate(t.endAt)} ${fmtTime(t.endAt)} WIB'),
+                  ('Penjemputan', t.pickupLocation ?? 'Tidak perlu dijemput'),
+                  ('Catatan', t.notes),
+                ],
+                members: [
+                  for (final m in t.members) [m.fullName, m.position ?? '-'],
+                ],
+                requester: t.organizerName ?? '-',
+                approver: t.approverName,
+                approvedAt: t.approvedAt,
+              ),
+            ),
           ),
         const SizedBox(height: 16),
         if (canDecide)

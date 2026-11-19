@@ -9,6 +9,7 @@ import '../../core/app_failure.dart';
 import '../../core/jakarta_time.dart';
 import '../../core/widgets.dart';
 import '../auth/data/auth_repository.dart';
+import '../letters/letter_pdf.dart';
 import '../bookings/domain/booking.dart' show BookingStatus;
 import '../rooms/presentation/availability_page.dart' show hhmm;
 import 'vehicles.dart';
@@ -406,6 +407,31 @@ class _VehicleBookingDetailPageState extends ConsumerState<VehicleBookingDetailP
         if (b.notes != null) _row(Icons.notes, 'Catatan', b.notes!),
         if (b.rejectionReason != null) _row(Icons.cancel_outlined, 'Alasan penolakan', b.rejectionReason!),
         if (b.cancellationReason != null) _row(Icons.block, 'Alasan pembatalan', b.cancellationReason!),
+        if (b.status == BookingStatus.confirmed || b.status == BookingStatus.completed)
+          LetterButton(
+            onPressed: () => downloadLetter(
+              context,
+              'surat-jalan_${b.code}.pdf',
+              (logo) => buildLetterPdf(
+                logo: logo,
+                title: 'SURAT JALAN KENDARAAN DINAS',
+                code: b.code,
+                intro: 'Diberikan izin penggunaan kendaraan dinas dengan rincian sebagai berikut:',
+                rows: [
+                  ('Kendaraan', '${b.vehicleName} (${b.plateNumber})'),
+                  ('Tujuan', b.destination),
+                  ('Keperluan', b.purpose),
+                  ('Berangkat', '${fmtDate(b.startAt)} ${fmtTime(b.startAt)} WIB'),
+                  ('Kembali', '${fmtDate(b.endAt)} ${fmtTime(b.endAt)} WIB'),
+                  ('Jumlah penumpang', '${b.passengerCount} orang'),
+                  ('Catatan', b.notes),
+                ],
+                requester: b.organizerName ?? '-',
+                approver: b.approverName,
+                approvedAt: b.approvedAt,
+              ),
+            ),
+          ),
         const SizedBox(height: 16),
         if (canDecide)
           Row(

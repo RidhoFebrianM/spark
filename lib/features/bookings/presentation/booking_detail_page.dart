@@ -7,6 +7,7 @@ import '../../../core/jakarta_time.dart';
 import '../../../core/widgets.dart';
 import '../../attendance/attendance_section.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../letters/letter_pdf.dart';
 import '../../rooms/presentation/availability_page.dart' show hhmm;
 import '../data/bookings_repository.dart';
 import '../domain/booking.dart';
@@ -167,6 +168,31 @@ class _DetailBodyState extends ConsumerState<_DetailBody> {
             b.attendanceToken != null &&
             (b.status == BookingStatus.confirmed || b.status == BookingStatus.completed))
           AttendanceSection(detail: d),
+        if (b.status == BookingStatus.confirmed || b.status == BookingStatus.completed)
+          LetterButton(
+            onPressed: () => downloadLetter(
+              context,
+              'bukti-pemesanan-ruang_${b.code}.pdf',
+              (logo) => buildLetterPdf(
+                logo: logo,
+                title: 'BUKTI PEMESANAN RUANG RAPAT',
+                code: b.code,
+                intro: 'Telah disetujui penggunaan ruang rapat dengan rincian sebagai berikut:',
+                rows: [
+                  ('Acara', b.title),
+                  ('Ruang', b.roomName),
+                  ('Hari / tanggal', fmtDate(b.startAt)),
+                  ('Waktu', '${fmtTime(b.startAt)} - ${fmtTime(b.endAt)} WIB'),
+                  ('Jumlah peserta', '${b.participantCount} orang'),
+                  ('Penanggung jawab', b.responsiblePerson),
+                  ('Catatan', b.notes),
+                ],
+                requester: b.organizerName ?? '-',
+                approver: d.approvals.where((a) => a.approved).lastOrNull?.approverName,
+                approvedAt: d.approvals.where((a) => a.approved).lastOrNull?.createdAt,
+              ),
+            ),
+          ),
         const SizedBox(height: 16),
         if (canDecide)
           Row(

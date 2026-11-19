@@ -43,6 +43,8 @@ class VehicleBooking {
       status = BookingStatus.parse(j['status'] as String),
       rejectionReason = j['rejection_reason'] as String?,
       cancellationReason = j['cancellation_reason'] as String?,
+      approverName = (j['approver'] as Map<String, dynamic>?)?['full_name'] as String?,
+      approvedAt = j['approved_at'] == null ? null : DateTime.parse(j['approved_at'] as String).toUtc(),
       notes = j['notes'] as String?;
 
   final String id;
@@ -57,6 +59,8 @@ class VehicleBooking {
   final DateTime startAt;
   final DateTime endAt;
   final BookingStatus status;
+  final String? approverName;
+  final DateTime? approvedAt;
   final String? rejectionReason;
   final String? cancellationReason;
   final String? notes;
@@ -111,7 +115,8 @@ class VehiclesRepository {
   final SupabaseClient _client;
 
   static const _select =
-      '*, vehicle:vehicles(name, plate_number), organizer:profiles!vehicle_bookings_organizer_id_fkey(full_name)';
+      '*, vehicle:vehicles(name, plate_number), organizer:profiles!vehicle_bookings_organizer_id_fkey(full_name), '
+      'approver:profiles!vehicle_bookings_approved_by_fkey(full_name)';
 
   Future<T> _guard<T>(Future<T> Function() run) async {
     try {

@@ -46,6 +46,8 @@ class OfficialTrip {
       status = BookingStatus.parse(j['status'] as String),
       rejectionReason = j['rejection_reason'] as String?,
       cancellationReason = j['cancellation_reason'] as String?,
+      approverName = (j['approver'] as Map<String, dynamic>?)?['full_name'] as String?,
+      approvedAt = j['approved_at'] == null ? null : DateTime.parse(j['approved_at'] as String).toUtc(),
       notes = j['notes'] as String?,
       pickupLocation = j['pickup_location'] as String?,
       members = [
@@ -64,6 +66,8 @@ class OfficialTrip {
   final DateTime startAt;
   final DateTime endAt;
   final BookingStatus status;
+  final String? approverName;
+  final DateTime? approvedAt;
   final String? rejectionReason;
   final String? cancellationReason;
   final String? notes;
@@ -100,6 +104,7 @@ class TripsRepository {
 
   static const _select =
       '*, organizer:profiles!official_trips_organizer_id_fkey(full_name), '
+      'approver:profiles!official_trips_approved_by_fkey(full_name), '
       'members:official_trip_members(profile_id, full_name, position, phone, sort_order)';
 
   Future<T> _guard<T>(Future<T> Function() run) async {
