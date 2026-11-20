@@ -70,11 +70,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       page('/admin/laporan-mobil', (_) => const CarUsageReportPage()),
       page('/admin/laporan-dinas', (_) => const TripReportPage()),
       // '/mobil/pesan' before '/mobil/:id' so it is not read as an id.
-      page('/mobil', (_) => const VehicleBookingsPage()),
+      // Old list pages: every booking now lives in the Pemesanan tab.
+      GoRoute(path: '/mobil', redirect: (_, _) => '/pemesanan'),
       page('/mobil/pesan', (_) => const VehicleBookingFormPage()),
       page('/mobil/:id', (s) => VehicleBookingDetailPage(id: s.pathParameters['id']!)),
       page('/admin/mobil', (_) => const VehicleAdminPage()),
-      page('/dinas', (_) => const TripsPage()),
+      GoRoute(path: '/dinas', redirect: (_, _) => '/pemesanan'),
       page('/dinas/ajukan', (_) => const TripFormPage()),
       page('/dinas/:id', (s) => TripDetailPage(id: s.pathParameters['id']!)),
       page('/admin/ruangan/:id', (s) => RoomEditPage(id: s.pathParameters['id']!)),

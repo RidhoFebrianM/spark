@@ -123,8 +123,18 @@ class HomePage extends ConsumerWidget {
                   actions: [
                     _Action(Icons.calendar_month_outlined, 'Jadwal', PlnColors.success, () => context.go('/jadwal')),
                     _Action(Icons.history, 'Riwayat', PlnColors.navy, () => context.go('/pemesanan')),
-                    _Action(Icons.directions_car_outlined, 'Pesan Mobil', PlnColors.blue, () => context.push('/mobil')),
-                    _Action(Icons.luggage_outlined, 'Dinas', PlnColors.success, () => context.push('/dinas')),
+                    _Action(
+                      Icons.directions_car_outlined,
+                      'Pesan Mobil',
+                      PlnColors.blue,
+                      () => context.push('/mobil/pesan'),
+                    ),
+                    _Action(
+                      Icons.luggage_outlined,
+                      'Ajukan Dinas',
+                      PlnColors.success,
+                      () => context.push('/dinas/ajukan'),
+                    ),
                     _Action(
                       Icons.notifications_outlined,
                       'Notifikasi',

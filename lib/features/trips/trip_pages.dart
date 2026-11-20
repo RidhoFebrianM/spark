@@ -46,62 +46,6 @@ class TripTile extends StatelessWidget {
   }
 }
 
-/// "Dinas": trips I filed or am listed in.
-class TripsPage extends ConsumerWidget {
-  const TripsPage({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final now = DateTime.now().toUtc();
-    return Scaffold(
-      appBar: AppBar(title: const Text('Perjalanan Dinas')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/dinas/ajukan'),
-        icon: const Icon(Icons.add),
-        label: const Text('Ajukan Dinas', style: TextStyle(fontWeight: FontWeight.w700)),
-      ),
-      body: RefreshIndicator(
-        onRefresh: () => ref.refresh(myTripsProvider.future).then((_) {}, onError: (_) {}),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-          children: [
-            AsyncSection(
-              value: ref.watch(myTripsProvider),
-              onRetry: () => ref.invalidate(myTripsProvider),
-              builder: (list) {
-                if (list.isEmpty) {
-                  return const MessageView(icon: Icons.luggage_outlined, text: 'Belum ada perjalanan dinas.');
-                }
-                final active = [
-                  for (final t in list)
-                    if (t.status.isActive && t.endAt.isAfter(now)) t,
-                ]..sort((a, b) => a.startAt.compareTo(b.startAt));
-                final history = [
-                  for (final t in list)
-                    if (!active.contains(t)) t,
-                ];
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (active.isNotEmpty) ...[
-                      const SectionTitle('Aktif'),
-                      for (final t in active) TripTile(trip: t, showOrganizer: true),
-                    ],
-                    if (history.isNotEmpty) ...[
-                      const SectionTitle('Riwayat'),
-                      for (final t in history) TripTile(trip: t, showOrganizer: true),
-                    ],
-                  ],
-                );
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// One form for the whole group: the filer starts as the first member and adds the rest.
 class TripFormPage extends ConsumerStatefulWidget {
   const TripFormPage({super.key});

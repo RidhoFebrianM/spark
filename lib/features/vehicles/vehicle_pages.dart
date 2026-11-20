@@ -49,62 +49,6 @@ class VehicleBookingTile extends StatelessWidget {
   }
 }
 
-/// "Pemesanan Mobil": the user's own car bookings.
-class VehicleBookingsPage extends ConsumerWidget {
-  const VehicleBookingsPage({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final now = DateTime.now().toUtc();
-    return Scaffold(
-      appBar: AppBar(title: const Text('Pemesanan Mobil')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/mobil/pesan'),
-        icon: const Icon(Icons.add),
-        label: const Text('Pesan Mobil', style: TextStyle(fontWeight: FontWeight.w700)),
-      ),
-      body: RefreshIndicator(
-        onRefresh: () => ref.refresh(myVehicleBookingsProvider.future).then((_) {}, onError: (_) {}),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-          children: [
-            AsyncSection(
-              value: ref.watch(myVehicleBookingsProvider),
-              onRetry: () => ref.invalidate(myVehicleBookingsProvider),
-              builder: (list) {
-                if (list.isEmpty) {
-                  return const MessageView(icon: Icons.directions_car_outlined, text: 'Belum ada pemesanan mobil.');
-                }
-                final active = [
-                  for (final b in list)
-                    if (b.status.isActive && b.endAt.isAfter(now)) b,
-                ]..sort((a, b) => a.startAt.compareTo(b.startAt));
-                final history = [
-                  for (final b in list)
-                    if (!active.contains(b)) b,
-                ];
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (active.isNotEmpty) ...[
-                      const SectionTitle('Aktif'),
-                      for (final b in active) VehicleBookingTile(booking: b),
-                    ],
-                    if (history.isNotEmpty) ...[
-                      const SectionTitle('Riwayat'),
-                      for (final b in history) VehicleBookingTile(booking: b),
-                    ],
-                  ],
-                );
-              },
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// Form: trip details and window first, then pick one of the cars free in that window.
 class VehicleBookingFormPage extends ConsumerStatefulWidget {
   const VehicleBookingFormPage({super.key});

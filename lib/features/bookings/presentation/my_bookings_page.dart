@@ -68,10 +68,32 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage> {
       floatingActionButton: Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
         child: FloatingActionButton.extended(
-          onPressed: () => context.push('/pesan'),
+          onPressed: () => showModalBottomSheet<void>(
+            context: context,
+            builder: (sheet) => SafeArea(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final (icon, label, path) in const [
+                    (Icons.meeting_room_outlined, 'Pesan Ruang Rapat', '/pesan'),
+                    (Icons.directions_car_outlined, 'Pesan Mobil', '/mobil/pesan'),
+                    (Icons.luggage_outlined, 'Ajukan Dinas', '/dinas/ajukan'),
+                  ])
+                    ListTile(
+                      leading: Icon(icon, color: PlnColors.blue),
+                      title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      onTap: () {
+                        Navigator.pop(sheet);
+                        context.push(path);
+                      },
+                    ),
+                ],
+              ),
+            ),
+          ),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
           icon: const Icon(Icons.add),
-          label: const Text('Pesan Ruang', style: TextStyle(fontWeight: FontWeight.w700)),
+          label: const Text('Pesan', style: TextStyle(fontWeight: FontWeight.w700)),
         ),
       ),
       body: RefreshIndicator(
