@@ -125,8 +125,7 @@ class TripsRepository {
         .from('official_trips')
         .select(_select)
         .or(['organizer_id.eq.$uid', if (ids.isNotEmpty) 'id.in.(${ids.join(',')})'].join(','))
-        .order('start_at', ascending: false)
-        .limit(100);
+        .order('start_at', ascending: false);
     return [for (final r in rows) OfficialTrip.fromJson(r)];
   });
 

@@ -133,8 +133,7 @@ class VehiclesRepository {
         .from('vehicle_bookings')
         .select(_select)
         .eq('organizer_id', uid)
-        .order('start_at', ascending: false)
-        .limit(100);
+        .order('start_at', ascending: false);
     return [for (final r in rows) VehicleBooking.fromJson(r)];
   });
 

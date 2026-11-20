@@ -6,11 +6,34 @@ import 'package:intl/intl.dart';
 import '../../../app/theme.dart';
 import '../../../core/jakarta_time.dart';
 import '../../../core/widgets.dart';
+import '../../trips/trip_pages.dart';
+import '../../trips/trips.dart';
+import '../../vehicles/vehicle_pages.dart';
+import '../../vehicles/vehicles.dart';
 import '../data/bookings_repository.dart';
 import '../domain/booking.dart';
 import 'booking_card.dart';
 
-/// "Pemesanan" tab: the user's own bookings, active and history (PRD 8.4, 8.5).
+/// One row of the "Pemesanan" tab: a room booking, car booking, or official trip.
+typedef Activity = ({DateTime startAt, DateTime endAt, BookingStatus status, Widget tile});
+
+/// Every activity of the user (rooms, cars, trips) so the history never misses one.
+// shortcut: each list is capped by PostgREST max rows (1000); paginate with .range() if a user exceeds it.
+final myActivitiesProvider = FutureProvider.autoDispose<List<Activity>>((ref) async {
+  final (rooms, cars, trips) = await (
+    ref.watch(myBookingsProvider.future),
+    ref.watch(myVehicleBookingsProvider.future),
+    ref.watch(myTripsProvider.future),
+  ).wait;
+  return [
+    for (final b in rooms) (startAt: b.startAt, endAt: b.endAt, status: b.status, tile: BookingCard(booking: b)),
+    for (final b in cars) (startAt: b.startAt, endAt: b.endAt, status: b.status, tile: VehicleBookingTile(booking: b)),
+    for (final t in trips)
+      (startAt: t.startAt, endAt: t.endAt, status: t.status, tile: TripTile(trip: t, showOrganizer: true)),
+  ];
+});
+
+/// "Pemesanan" tab: all of the user's activities, active and history (PRD 8.4, 8.5).
 class MyBookingsPage extends ConsumerStatefulWidget {
   const MyBookingsPage({super.key});
 
@@ -22,7 +45,7 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage> {
   bool _active = true;
 
   /// Active: by day ("Hari ini", "Besok", "Sabtu, 24 Oktober"); history: by month.
-  String _group(Booking b) {
+  String _group(Activity b) {
     final d = utcToJakarta(b.startAt);
     if (!_active) return DateFormat('MMMM y', 'id').format(d);
     final days = DateTime(d.year, d.month, d.day).difference(todayInJakarta()).inDays;
@@ -36,8 +59,8 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage> {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now().toUtc();
-    final bookings = ref.watch(myBookingsProvider);
-    bool isActive(Booking b) => b.status.isActive && b.endAt.isAfter(now);
+    final bookings = ref.watch(myActivitiesProvider);
+    bool isActive(Activity b) => b.status.isActive && b.endAt.isAfter(now);
     final all = bookings.value;
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -52,7 +75,13 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage> {
         ),
       ),
       body: RefreshIndicator(
-        onRefresh: () => ref.refresh(myBookingsProvider.future).then((_) {}, onError: (_) {}),
+        onRefresh: () {
+          ref
+            ..invalidate(myBookingsProvider)
+            ..invalidate(myVehicleBookingsProvider)
+            ..invalidate(myTripsProvider);
+          return ref.refresh(myActivitiesProvider.future).then((_) {}, onError: (_) {});
+        },
         child: ListView(
           padding: EdgeInsets.fromLTRB(16, 16, 16, 96 + MediaQuery.paddingOf(context).bottom),
           children: [
@@ -65,7 +94,10 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage> {
             const SizedBox(height: 4),
             AsyncSection(
               value: bookings,
-              onRetry: () => ref.invalidate(myBookingsProvider),
+              onRetry: () => ref
+                ..invalidate(myBookingsProvider)
+                ..invalidate(myVehicleBookingsProvider)
+                ..invalidate(myTripsProvider),
               builder: (all) {
                 final list = [
                   for (final b in all)
@@ -76,10 +108,7 @@ class _MyBookingsPageState extends ConsumerState<MyBookingsPage> {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final b in list) ...[
-                      if (_group(b) != last) _GroupHeader(last = _group(b)),
-                      BookingCard(booking: b),
-                    ],
+                    for (final b in list) ...[if (_group(b) != last) _GroupHeader(last = _group(b)), b.tile],
                   ],
                 );
               },
@@ -221,7 +250,7 @@ class _Empty extends StatelessWidget {
         Text(
           active
               ? 'Pesan ruang rapat dalam beberapa langkah.'
-              : 'Pemesanan yang selesai atau dibatalkan muncul di sini.',
+              : 'Pemesanan ruang, mobil, dan dinas yang selesai atau dibatalkan muncul di sini.',
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 13, color: PlnColors.muted),
         ),

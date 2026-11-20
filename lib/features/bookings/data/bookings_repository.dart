@@ -57,8 +57,7 @@ class BookingsRepository {
         .from('bookings')
         .select(_select)
         .eq('organizer_id', uid)
-        .order('start_at', ascending: false)
-        .limit(100);
+        .order('start_at', ascending: false);
     return [for (final r in rows) Booking.fromJson(r)];
   });
 
