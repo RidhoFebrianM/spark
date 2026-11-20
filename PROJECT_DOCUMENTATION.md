@@ -701,3 +701,7 @@ Web di-deploy (`dpl_o2ayT7jdQxNeEfY5Pbi5FbSaLdwj`): tab Pemesanan (Aktif & Riway
 ### Catatan rilis 2026-11-20 (2) — Sapu status otomatis
 
 Migration `20261120000015_status_sweep.sql` diterapkan ke production (`db push --remote` oleh pengguna): job `pg_cron` `spark-sweep-statuses` tiap 5 menit menutup pengajuan kedaluwarsa dan menandai pemesanan selesai (`completed`). Dicek (query read-only): job berjalan sukses pukul 01:50 & 01:55 UTC; 8 pemesanan ruang, 1 mobil, 3 dinas berubah menjadi `completed`. Tidak ada perubahan web.
+
+### Catatan rilis 2026-11-20 (3) — Satu daftar Pemesanan
+
+Web di-deploy (`dpl_MuSHSW1u7CNmQksVRAmMLkhE4fLT`): halaman daftar Mobil (`/mobil`) dan Dinas (`/dinas`) dihapus, kini dialihkan ke tab Pemesanan yang memuat ruang, mobil, dan dinas; tombol Pesan di tab itu memilih jenis. Tidak ada perubahan database.
