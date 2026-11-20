@@ -693,3 +693,7 @@ Tiga kotak Beranda kini: Ruang kosong (saat ini), Mobil tersedia (saat ini, `veh
 ### Catatan rilis 2026-11-19 (2) — Surat PDF
 
 Web di-deploy (`dpl_9zDTyeVryqQ5xAYW9EfYNBKB5BRR`): tombol "Unduh surat (PDF)" di detail pengajuan disetujui/selesai — Bukti Pemesanan Ruang Rapat, Surat Jalan Kendaraan Dinas, Surat Tugas Perjalanan Dinas (`lib/features/letters/letter_pdf.dart`, tanda tangan Pemohon & Menyetujui). Tidak ada perubahan database. Dicek: relasi `*_approved_by_fkey` aktif di production, `main.dart.js` live memuat judul surat.
+
+### Catatan rilis 2026-11-20 — Riwayat gabungan
+
+Web di-deploy (`dpl_o2ayT7jdQxNeEfY5Pbi5FbSaLdwj`): tab Pemesanan (Aktif & Riwayat) menggabungkan pemesanan ruang, mobil, dan dinas (`myActivitiesProvider`); batas 100 item per jenis dihapus (kini dibatasi `max_rows` PostgREST 1000). Tidak ada perubahan database. Dicek: `main.dart.js` live memuat teks riwayat baru.
