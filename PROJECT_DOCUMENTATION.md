@@ -697,3 +697,7 @@ Web di-deploy (`dpl_9zDTyeVryqQ5xAYW9EfYNBKB5BRR`): tombol "Unduh surat (PDF)" d
 ### Catatan rilis 2026-11-20 — Riwayat gabungan
 
 Web di-deploy (`dpl_o2ayT7jdQxNeEfY5Pbi5FbSaLdwj`): tab Pemesanan (Aktif & Riwayat) menggabungkan pemesanan ruang, mobil, dan dinas (`myActivitiesProvider`); batas 100 item per jenis dihapus (kini dibatasi `max_rows` PostgREST 1000). Tidak ada perubahan database. Dicek: `main.dart.js` live memuat teks riwayat baru.
+
+### Catatan rilis 2026-11-20 (2) — Sapu status otomatis
+
+Migration `20261120000015_status_sweep.sql` diterapkan ke production (`db push --remote` oleh pengguna): job `pg_cron` `spark-sweep-statuses` tiap 5 menit menutup pengajuan kedaluwarsa dan menandai pemesanan selesai (`completed`). Dicek (query read-only): job berjalan sukses pukul 01:50 & 01:55 UTC; 8 pemesanan ruang, 1 mobil, 3 dinas berubah menjadi `completed`. Tidak ada perubahan web.
