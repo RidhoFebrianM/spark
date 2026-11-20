@@ -27,7 +27,7 @@ Prioritas: P0 wajib MVP · P1 penting · P2 lanjutan. Requirement ID: `docs/IMPL
 | TASK-NOTIF-002 | Push notification | P1 | DONE (Web Push live 2026-10-23) |
 | TASK-ATT-001 | Absensi: token check-in, check-in manual & QR (backend) | P1 | TODO |
 | TASK-ATT-002 | Absensi: QR & rekap (UI) | P1 | TODO |
-| TASK-BOOK-005 | Transisi completed / no_show | P1 | TODO |
+| TASK-BOOK-005 | Transisi completed / no_show | P1 | PARTIAL (completed otomatis via pg_cron 2026-11-20; no_show belum) |
 | TASK-ADM-001 | Kelola user, role, kebijakan booking (UI) | P1 | PARTIAL (buat & hapus/nonaktifkan akun ada; ubah role, aktifkan ulang & kebijakan belum) |
 | TASK-RPT-001 | Riwayat booking & ringkasan admin | P1 | PARTIAL (riwayat pribadi + Laporan Pemakaian Ruang per pengguna, 2026-10-24) |
 | TASK-RPT-002 | Laporan utilisasi | P2 | TODO |

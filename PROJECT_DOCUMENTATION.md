@@ -515,8 +515,8 @@ Setelah deploy web: pengguna PWA perlu menutup dan membuka ulang aplikasi untuk 
 
 | # | Keterbatasan |
 |---|---|
-| L-01 | Status `completed`/`no_show` tidak pernah diisi (TASK-BOOK-005). Rapat yang sudah lewat tetap `confirmed`; laporan tetap menghitungnya. |
-| L-02 | Kedaluwarsa pengajuan diproses malas (§18); di Beranda, statistik "Menunggu" bisa menghitung pengajuan yang sudah lewat `expires_at` tetapi belum disapu. |
+| L-01 | Status `completed` diisi otomatis tiap 5 menit oleh job `pg_cron` `spark-sweep-statuses` (ruang: 24 jam setelah mulai, menunggu jendela absensi; mobil & dinas: setelah selesai). `no_show` belum diisi (butuh keputusan kapan rapat dianggap tidak terjadi). |
+| L-02 | Pengajuan kedaluwarsa disapu tiap 5 menit (job yang sama); statistik "Menunggu" bisa tertinggal maksimal 5 menit. |
 | L-03 | Belum ada UI untuk: ubah role, aktifkan ulang akun nonaktif, ubah `booking_policies`, unit kerja (departments). |
 | L-04 | Absensi (`booking_attendees`) dan status persiapan per petugas belum ada UI (TASK-ATT, TASK-OPS). |
 | L-05 | Build Android/iOS belum pernah diverifikasi. |

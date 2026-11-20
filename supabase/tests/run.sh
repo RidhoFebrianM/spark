@@ -26,9 +26,21 @@ default_version = '0.0'
 relocatable = false
 CONTROL
 
+# Stand-in pg_cron (status sweep migration): records jobs in cron.job, never runs them.
+docker exec -i "$C" sh -c 'd=$(pg_config --sharedir)/extension; cat > "$d/pg_cron.control" && cat > "$d/pg_cron--0.0.sql" <<SQL
+create schema cron;
+create table cron.job (jobid bigserial primary key, jobname text unique, schedule text, command text);
+create function cron.schedule(job_name text, schedule text, command text) returns bigint language sql as
+  '"'insert into cron.job (jobname, schedule, command) values (job_name, schedule, command)
+   on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command returning jobid'"';
+SQL' <<'CONTROL'
+default_version = '0.0'
+relocatable = false
+CONTROL
+
 psql < tests/00_supabase_stub.sql
 for f in migrations/*.sql; do echo "migrate $f"; psql < "$f"; done
 psql < seed.sql
-cat tests/01_booking_rules_test.sql tests/02_vehicle_rules_test.sql tests/03_official_trip_rules_test.sql | psql 2>&1 | sed -n -e 's/^.*NOTICE:  //p' -e '/ERROR\|CONTEXT/p'
+cat tests/01_booking_rules_test.sql tests/02_vehicle_rules_test.sql tests/03_official_trip_rules_test.sql tests/04_status_sweep_test.sql | psql 2>&1 | sed -n -e 's/^.*NOTICE:  //p' -e '/ERROR\|CONTEXT/p'
 bash tests/concurrency_test.sh
 echo "ALL DB TESTS PASSED"
