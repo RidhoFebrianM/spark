@@ -705,3 +705,7 @@ Migration `20261120000015_status_sweep.sql` diterapkan ke production (`db push -
 ### Catatan rilis 2026-11-20 (3) — Satu daftar Pemesanan
 
 Web di-deploy (`dpl_MuSHSW1u7CNmQksVRAmMLkhE4fLT`): halaman daftar Mobil (`/mobil`) dan Dinas (`/dinas`) dihapus, kini dialihkan ke tab Pemesanan yang memuat ruang, mobil, dan dinas; tombol Pesan di tab itu memilih jenis. Tidak ada perubahan database.
+
+### Catatan rilis 2026-11-21 — Tempat surat
+
+Web di-deploy (`dpl_GvKaCarLWeRqNDveQriVZZhDc5Mw`): tempat tanda tangan surat PDF (bukti pemesanan, surat jalan, surat tugas) dan daftar hadir kini "Tanjungpinang", bukan "Batam". Tidak ada perubahan database.
