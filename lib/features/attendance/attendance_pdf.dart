@@ -146,7 +146,7 @@ Future<Uint8List> buildAttendancePdf(BookingDetail d, {required Uint8List logo, 
             width: 200,
             child: pw.Column(
               children: [
-                pw.Text('Batam, ${DateFormat('d MMMM y', 'id').format(start)}'),
+                pw.Text('Tanjungpinang, ${DateFormat('d MMMM y', 'id').format(start)}'),
                 pw.Text('Penanggung jawab rapat'),
                 pw.SizedBox(height: 56),
                 pw.Text(pdfSafe(signer), style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),

@@ -89,7 +89,7 @@ Future<Uint8List> buildLetterPdf({
         pw.SizedBox(height: 24),
         pw.Align(
           alignment: pw.Alignment.centerRight,
-          child: pw.Text('Batam, ${DateFormat('d MMMM y', 'id').format(utcToJakarta(approvedAt ?? now))}'),
+          child: pw.Text('Tanjungpinang, ${DateFormat('d MMMM y', 'id').format(utcToJakarta(approvedAt ?? now))}'),
         ),
         pw.SizedBox(height: 4),
         pw.Row(
