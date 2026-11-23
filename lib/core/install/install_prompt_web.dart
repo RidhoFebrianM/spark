@@ -10,5 +10,5 @@ external JSPromise<JSString> _install();
 /// False once the app runs from the home screen.
 bool get canOfferInstall => !_isStandalone().toDart;
 
-/// 'accepted' | 'dismissed' | 'ios' | 'manual' (no install dialog: show instructions instead).
+/// 'accepted' | 'dismissed' | 'ios' | 'ios-other' | 'manual' (no install dialog: show instructions instead).
 Future<String> promptInstall() async => (await _install().toDart).toDart;

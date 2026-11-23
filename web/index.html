@@ -51,9 +51,15 @@
     // navigator.standalone: how iPhone reports the app was opened from the home screen.
     window.sparkIsStandalone = () =>
       matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-    // Resolves 'accepted' | 'dismissed', or 'ios' / 'manual' when the browser has no install dialog.
+    // Resolves 'accepted' | 'dismissed', or 'ios' / 'ios-other' / 'manual' when the browser has no install dialog.
+    // iPadOS reports itself as a Mac, hence the touch check. iOS has no install API: only "Add to Home Screen".
     window.sparkInstall = async () => {
-      if (!sparkPrompt) return /iphone|ipad|ipod/i.test(navigator.userAgent) ? 'ios' : 'manual';
+      if (!sparkPrompt) {
+        const ua = navigator.userAgent;
+        const ios = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+        if (!ios) return 'manual';
+        return /CriOS|FxiOS|EdgiOS|FBAN|FBAV|Instagram|Line\//.test(ua) ? 'ios-other' : 'ios';
+      }
       const p = sparkPrompt;
       sparkPrompt = null;
       await p.prompt();

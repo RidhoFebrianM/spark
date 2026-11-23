@@ -28,14 +28,51 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   Future<void> _install() async {
     final result = await promptInstall();
     if (!mounted) return;
+    if (result == 'ios' || result == 'ios-other') return _showIosSteps(otherBrowser: result == 'ios-other');
     setState(() {
       if (result == 'accepted') _showInstall = false;
-      _installHint = switch (result) {
-        'ios' => 'Di Safari, ketuk tombol Bagikan (kotak dengan panah ke atas), lalu pilih "Tambah ke Layar Utama".',
-        'manual' => 'Buka menu browser (titik tiga di pojok kanan atas), lalu pilih "Instal aplikasi" atau "Tambahkan ke layar utama".',
-        _ => null,
-      };
+      _installHint = result == 'manual'
+          ? 'Buka menu browser (titik tiga di pojok kanan atas), lalu pilih "Instal aplikasi" atau "Tambahkan ke layar utama".'
+          : null;
     });
+  }
+
+  // iPhone/iPad cannot install from a button; the user has to add the page to the home screen by hand.
+  void _showIosSteps({required bool otherBrowser}) {
+    final steps = [
+      if (otherBrowser)
+        'Buka halaman ini di Safari: salin alamat spark-ubp-kepri.vercel.app lalu tempel di Safari.'
+      else
+        'Pastikan dibuka di Safari. Jika dibuka dari WhatsApp, ketuk ikon Safari/kompas untuk "Buka di Safari".',
+      'Ketuk tombol Bagikan (kotak dengan panah ke atas) di bagian bawah layar.',
+      'Gulir ke bawah, pilih "Tambah ke Layar Utama" (Add to Home Screen).',
+      'Ketuk "Tambah". Ikon SPARK muncul di layar utama, buka aplikasi dari ikon itu.',
+    ];
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Download di iPhone'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final (i, step) in steps.indexed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CircleAvatar(radius: 12, child: Text('${i + 1}', style: const TextStyle(fontSize: 12))),
+                    const SizedBox(width: 10),
+                    Expanded(child: Text(step)),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Mengerti'))],
+      ),
+    );
   }
 
   @override
