@@ -709,3 +709,7 @@ Web di-deploy (`dpl_MuSHSW1u7CNmQksVRAmMLkhE4fLT`): halaman daftar Mobil (`/mobi
 ### Catatan rilis 2026-11-21 — Tempat surat
 
 Web di-deploy (`dpl_GvKaCarLWeRqNDveQriVZZhDc5Mw`): tempat tanda tangan surat PDF (bukti pemesanan, surat jalan, surat tugas) dan daftar hadir kini "Tanjungpinang", bukan "Batam". Tidak ada perubahan database.
+
+### Catatan rilis 2026-11-23 — Download di iPhone
+
+Web di-deploy (`dpl_8sgTzcPjLSm9GQHuGfzZPGCoHL2V`): tombol "Download aplikasi" di halaman login kini membuka dialog langkah "Tambah ke Layar Utama" untuk iPhone/iPad (iPadOS yang mengaku Mac ikut dikenali; Chrome/Firefox iOS & browser Instagram/Facebook diarahkan ke Safari). Android tetap memakai dialog instal Chrome. Tidak ada perubahan database. Dicek: `main.dart.js` live memuat "Download di iPhone". Belum diuji di iPhone sungguhan.
