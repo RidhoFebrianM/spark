@@ -83,8 +83,8 @@
     // Public attendance page opened from a meeting's QR code: no account, no Flutter bundle (loads fast on phones).
     // Only the publishable keys are here; they are public by design and every rule is enforced in the database.
     const LOCAL = ['localhost', '127.0.0.1'].includes(location.hostname);
-    const API = LOCAL ? 'http://127.0.0.1:55321' : 'https://kaobfynniopkjirhwbaa.supabase.co';
-    const KEY = LOCAL ? 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH' : 'sb_publishable_QiRTCBsmrukzIRMZ5NRbcg_jggqjl0a';
+    const API = LOCAL ? 'http://127.0.0.1:55321' : 'https://atdqtskuhxbhxqdkhjms.supabase.co';
+    const KEY = LOCAL ? 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH' : 'sb_publishable_xtcJJgJVutpW8Ro0hkBWRw_HHrdRy2Z';
     const token = new URLSearchParams(location.search).get('t') || '';
     const $ = (id) => document.getElementById(id);
     const show = (id, on = true) => { $(id).hidden = !on; };
